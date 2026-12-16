@@ -162,6 +162,7 @@
       if (r.day.fogBelowHours) tags.push('<span class="tag t-above">' + ic('sun') + 'Above the fog</span>');
       if (p.a.length === 3) tags.push('<span class="tag">' + ic(p.a[0] === 'walk' ? 'walk' : p.a[0] === 'cable' ? 'cable' : 'train') + p.a[2] + ' min ' + ACCESS[p.a[0]] + '</span>');
       if (r.closed) tags.push('<span class="tag t-warn">' + ic('warn') + 'Usually closed in winter</span>');
+      if (r.day.gust >= 50) tags.push('<span class="tag t-warn">' + ic('gust') + 'Gusts ' + U.fmtWind(r.day.gust) + '</span>');
       if (r.liftClosed) tags.push('<span class="tag t-warn">' + ic('warn') + 'No lift departures in the timetable</span>');
       else if (r.lift && r.lift.n > 0 && r.lift.last) tags.push('<span class="tag t-meas">' + ic('cable') + 'Lift running, last ' + T.hm(r.lift.last) + '</span>');
       const cr = today ? E.camResult(E.bestCam(p)) : null;
@@ -242,7 +243,9 @@
       + '<div class="fact"><small>Sunny from</small><b>' + (d.first != null ? T.hm(d.first) + '–' + T.hm(d.last) : 'not expected') + '</b></div>'
       + '<div class="fact"><small>Terrain lets sun in</small><b>' + (win.first != null ? T.hm(win.first) + '–' + T.hm(win.last) : 'not at all') + '</b></div>'
       + '<div class="fact"><small>Temperature</small><b>' + (d.tMin === d.tMin ? U.fmtTemp(d.tMin) + ' to ' + U.fmtTemp(d.tMax) : '–') + '</b></div>'
+      + '<div class="fact"><small>Wind</small><b>' + (typeof o.wind === 'number' && o.wind === o.wind ? '<svg class="ic warrow" style="transform:rotate(' + Math.round(o.wdir + 180) + 'deg)" aria-hidden="true"><use href="#i-wind"/></svg>' + U.fmtWind(o.wind) + ' from ' + U.compass(o.wdir) : '–') + '</b></div>'
       + '<div class="fact"><small>Strongest gusts</small><b>' + U.fmtWind(d.gust) + '</b></div>'
+      + (o.feels === o.feels && o.temp === o.temp && o.temp - o.feels >= 2 ? '<div class="fact"><small>Feels like</small><b>' + U.fmtTemp(o.feels) + '</b></div>' : '')
       + (o.snow === o.snow && o.snow > 0.02 ? '<div class="fact"><small>Snow depth</small><b>' + (U.units() === 'imperial' ? Math.round(o.snow * 39.37) + ' in' : Math.round(o.snow * 100) + ' cm') + '</b></div>' : '') + '</div></div>';
     if (closed) h += '<div class="note warn">' + ic('warn') + '<span>The lift or road to ' + esc(p.n) + ' is usually closed in winter. Check the operator before you go.</span></div>';
     if (E.needsLift(p) && !E.fc.archive) {
@@ -257,6 +260,7 @@
     h += '<div class="card"><h3>Hour by hour <small>' + esc(T.date(dayStart + 43200000)) + '</small></h3><div class="hours">' + d.hours.map((x, k) => cell(x, k === curH)).join('') + '</div>'
       + '<div class="hourscale">' + [0, 3, 6, 9, 12, 15, 18, 21].map((x) => '<span>' + x + '</span>').join('') + '</div>'
       + '<div class="temps">' + [0, 3, 6, 9, 12, 15, 18, 21].map((x) => '<span>' + U.fmtTemp(d.hours[x].temp) + '</span>').join('') + '</div>'
+      + '<div class="winds" title="Wind (' + (U.units() === 'imperial' ? 'mph' : 'km/h') + ')">' + [0, 3, 6, 9, 12, 15, 18, 21].map((x) => { const w = d.hours[x]; return '<span>' + (typeof w.wind === 'number' && w.wind === w.wind ? '<svg class="ic warrow" style="transform:rotate(' + Math.round(w.wdir + 180) + 'deg)" aria-hidden="true"><use href="#i-wind"/></svg>' + Math.round(U.units() === 'imperial' ? w.wind * 0.621371 : w.wind) : '–') + '</span>'; }).join('') + '</div>'
       + '<div class="key"><span><i style="background:' + U.sunColor(0.9) + '"></i>sun</span><span><i style="background:' + U.sunColor(0.35) + '"></i>some sun</span><span><i style="background:' + U.sunColor(0) + '"></i>cloud or fog</span><span><i class="sh"></i>sun behind mountains</span><span><i class="ni"></i>night</span></div></div>';
     /* next days */
     const [ha, hb] = lightRange(dayStart);
@@ -296,7 +300,7 @@
     if (E.obs && !E.fc.archive) {
       const s = E.nearestStation(p.la, p.lo, p.e, 15, 400);
       if (s) h += '<div class="card"><h3>Measured nearby <small>' + T.hm(s.ts || E.obs.ts) + '</small></h3><p style="margin:0">' + esc(s.n) + ' (' + U.fmtAlt(s.e) + ', ' + U.fmtDist(s.dist) + ' away): '
-        + (s.sun == null ? '' : s.canSee ? '<b>' + Math.round(s.sun) + ' of the last 10 minutes sunny</b>' : 'the sun is not visible from the station right now') + (s.t != null ? ', ' + U.fmtTemp(s.t) : '') + (s.rh != null ? ', ' + Math.round(s.rh) + '% humidity' : '') + '.</p></div>';
+        + (s.sun == null ? '' : s.canSee ? '<b>' + Math.round(s.sun) + ' of the last 10 minutes sunny</b>' : 'the sun is not visible from the station right now') + (s.t != null ? ', ' + U.fmtTemp(s.t) : '') + (s.rh != null ? ', ' + Math.round(s.rh) + '% humidity' : '') + (s.w != null ? ', wind ' + U.fmtWind(s.w) + (s.wd != null ? ' from ' + U.compass(s.wd) : '') : '') + '.</p></div>';
     }
     sh.innerHTML = h + '</div>';
     sh.hidden = false; sh.scrollTop = 0;

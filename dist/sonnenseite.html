@@ -1067,12 +1067,21 @@ body { font-size: 15px; letter-spacing: 0; }
 .facts { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
 .fact b { white-space: nowrap; font-size: 16.5px; }
 
+/* wind */
+.wind-canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+.warrow { width: 12px; height: 12px; margin-right: 3px; vertical-align: -1px; color: var(--sky); }
+.fact .warrow { width: 14px; height: 14px; vertical-align: -2px; }
+.winds { display: grid; grid-template-columns: repeat(8, 1fr); font-size: 12px; margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.legend .lg-wind { margin-top: 3px; }
+
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></symbol>
+    <symbol id="i-wind" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5 18.5 13H14v8.5h-4V13H5.5z"/></symbol>
+    <symbol id="i-gust" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></symbol>
     <symbol id="i-fog" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h13M7 12h13M4 16h10M17 16h3"/></g></symbol>
     <symbol id="i-cloud" viewBox="0 0 24 24"><path fill="currentColor" d="M7.5 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18.5 11.1 4 4 0 0 1 18 19z"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path fill="currentColor" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
@@ -1150,6 +1159,7 @@ body { font-size: 15px; letter-spacing: 0; }
         <button id="btn-layers" class="mapbtn" type="button" title="Map layers" aria-label="Map layers"><svg class="ic"><use href="#i-layers"/></svg></button>
         <button id="btn-locate" class="mapbtn" type="button" title="Show my position" aria-label="Show my position"><svg class="ic"><use href="#i-locate"/></svg></button>
         <button id="btn-fog" class="mapbtn fogbtn" type="button" aria-pressed="true" title="Fog on the map"><svg class="ic"><use href="#i-fog"/></svg><span>Fog on</span></button>
+        <button id="btn-wind" class="mapbtn fogbtn" type="button" aria-pressed="true" title="Wind on the map"><svg class="ic"><use href="#i-gust"/></svg><span>Wind on</span></button>
       </div>
       <div id="layers" class="layers" hidden>
         <h3>Map</h3>
@@ -1221,7 +1231,7 @@ body { font-size: 15px; letter-spacing: 0; }
     'Measured sunny nearby': 'In der Nähe sonnig gemessen', 'Saved': 'Gespeichert',
     'No places match your filters. Open Filters and widen the travel time or altitude range.': 'Keine Orte passen zu deinen Filtern. Öffne die Filter und erweitere Reisezeit oder Höhenbereich.',
     /* map */
-    'Light': 'Hell', 'Grey': 'Grau', 'Fog on': 'Nebel an', 'Fog off': 'Nebel aus', 'Fog on the map': 'Nebel auf der Karte', 'Fog shown on the map': 'Nebel auf der Karte eingeblendet', 'Fog hidden': 'Nebel ausgeblendet', 'Topo': 'Topo', 'Winter': 'Winter', 'Aerial': 'Luftbild', 'Sea of fog': 'Nebelmeer', 'terrain below the fog top': 'Gelände unter der Nebelobergrenze',
+    'Light': 'Hell', 'Grey': 'Grau', 'Fog on': 'Nebel an', 'Wind on': 'Wind an', 'Wind off': 'Wind aus', 'Wind on the map': 'Wind auf der Karte', 'Wind shown on the map': 'Wind auf der Karte eingeblendet', 'Wind hidden': 'Wind ausgeblendet', 'Moving lines show the wind': 'Die bewegten Linien zeigen den Wind', 'Feels like': 'Gefühlt', 'Fog off': 'Nebel aus', 'Fog on the map': 'Nebel auf der Karte', 'Fog shown on the map': 'Nebel auf der Karte eingeblendet', 'Fog hidden': 'Nebel ausgeblendet', 'Topo': 'Topo', 'Winter': 'Winter', 'Aerial': 'Luftbild', 'Sea of fog': 'Nebelmeer', 'terrain below the fog top': 'Gelände unter der Nebelobergrenze',
     'Measured sunshine': 'Gemessene Sonne', 'MeteoSwiss stations, last 10 min': 'MeteoSchweiz-Stationen, letzte 10 Min.', 'Webcams': 'Webcams',
     'Set the fog top by hand': 'Nebelobergrenze von Hand setzen', 'automatic': 'automatisch', 'none': 'keine', 'full sun': 'volle Sonne',
     'Sun not visible from here right now': 'Sonne von hier aus gerade nicht sichtbar', 'Open live webcam': 'Live-Webcam öffnen',
@@ -1341,7 +1351,8 @@ body { font-size: 15px; letter-spacing: 0; }
     [/^The dark shape is the skyline seen from (.+?)\. The sun shines here only while its path runs above it: on this day from (.+?) to (.+?), (.+?) at most\.$/, 'Die dunkle Fläche ist die Horizontlinie von $1 aus. Die Sonne scheint hier nur, solange ihre Bahn darüber verläuft: an diesem Tag von $2 bis $3, höchstens $4.'],
     [/^The dark shape is the skyline seen from (.+?)\. The sun shines here only while its path runs above it\. On this day it never clears the skyline\.$/, 'Die dunkle Fläche ist die Horizontlinie von $1 aus. Die Sonne scheint hier nur, solange ihre Bahn darüber verläuft. An diesem Tag kommt sie nie darüber.'],
     [/^(.+?) \((.+?), (.+?) away\):$/, '$1 ($2, $3 entfernt):'],
-    [/^(\d+) of the last 10 minutes sunny$/, '$1 der letzten 10 Minuten sonnig'], [/(\d+)% humidity\.$/, '$1 % Feuchte.'],
+    [/^(\d+) of the last 10 minutes sunny$/, '$1 der letzten 10 Minuten sonnig'], [/(\d+)% humidity/, '$1 % Feuchte'], [/, wind (\d)/, ', Wind $1'], [/^Gusts (.+)$/, 'Böen $1'], [/^Wind \((km\/h|mph)\)$/, 'Wind ($1)'],
+    [/(\d+ (?:km\/h|mph)) from (N|NE|E|SE|S|SW|W|NW)\b/g, (m, a, c) => a + ' aus ' + ({ N: 'N', NE: 'NO', E: 'O', SE: 'SO', S: 'S', SW: 'SW', W: 'W', NW: 'NW' })[c]],
     [/^, (.+?) m\. Travel times and the fog brief are worked out from here\.$/, ', $1 m. Reisezeiten und Nebellage werden von hier aus berechnet.'],
     [/^Loaded (\d\d:\d\d)\. The forecast refreshes by itself after an hour; measurements every 10 minutes\.$/, 'Geladen um $1. Die Prognose aktualisiert sich nach einer Stunde von selbst, die Messwerte alle 10 Minuten.'],
     [/^For each of (\d+) places the app combines three things: .*$/, 'Für jeden der $1 Orte kombiniert die App drei Dinge: die Prognose für tiefe, mittelhohe und hohe Wolken; die echte Horizontlinie, damit sie weiss, wann Berge die tiefe Wintersonne verdecken; und die Nebelobergrenze, abgeleitet daraus, wie sich die tiefen Wolken mit der Höhe über benachbarte Orte verändern. Die Umrechnung von Wolken in Sonne wurde mit Sonnenschein-Messungen von MeteoSchweiz kalibriert.'],
@@ -1725,13 +1736,14 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
   const SS = window.SS, U = SS.util, T = SS.tz, Sun = SS.sun;
   const E = (SS.engine = {});
 
-  const API_VARS = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'temperature_2m', 'wind_gusts_10m', 'precipitation', 'visibility', 'relative_humidity_2m', 'snow_depth'];
-  const KEYS = ['low', 'mid', 'high', 'temp', 'gust', 'precip', 'vis', 'rh', 'snow'];
+  /* ten variables: Open-Meteo counts a request with more than ten as several calls */
+  const API_VARS = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'temperature_2m', 'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m', 'precipitation', 'visibility', 'snow_depth'];
+  const KEYS = ['low', 'mid', 'high', 'temp', 'wind', 'wdir', 'gust', 'precip', 'vis', 'snow'];
   /* cache quantisation: value -> 0..250 (255 = missing) */
   const Q = {
-    low: [1, 0], mid: [1, 0], high: [1, 0], rh: [1, 0], temp: [2, 60], gust: [1, 0], precip: [10, 0], vis: [1 / 300, 0], snow: [50, 0],
+    low: [1, 0], mid: [1, 0], high: [1, 0], wind: [1, 0], wdir: [0.5, 0], temp: [2, 60], gust: [1, 0], precip: [10, 0], vis: [1 / 300, 0], snow: [50, 0],
   };
-  const FC_KEY = 'ss.forecast.v2';
+  const FC_KEY = 'ss.forecast.v3';
   const FC_MAX_AGE = 60 * 60000;
 
   E.MODELS = [
@@ -1935,8 +1947,10 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     if (!fc || h < 0 || h >= n) return null;
     const x = i * n + h, o = {
       ms: fc.t0 + h * 3600000, sun: fc.sun[x], terr: fc.terr[x], up: fc.up[x], low: fc.lowH[x], leff: fc.leff[x], mid: fc.midH[x], high: fc.highH[x],
-      temp: fc.temp[x], gust: fc.gust[x], precip: fc.precip[x], vis: fc.vis[x], rh: fc.rh[x], snow: fc.snow[x], fogBelow: !!fc.fogBelow[x], lifted: !!fc.lifted[x], meas: fc.meas ? fc.meas[x] : NaN, fogTop: fc.fogTop ? fc.fogTop[x] : NaN,
+      temp: fc.temp[x], gust: fc.gust[x], precip: fc.precip[x], vis: fc.vis[x], wind: fc.wind[x], wdir: fc.wdir[x], snow: fc.snow[x], fogBelow: !!fc.fogBelow[x], lifted: !!fc.lifted[x], meas: fc.meas ? fc.meas[x] : NaN, fogTop: fc.fogTop ? fc.fogTop[x] : NaN,
     };
+    /* felt temperature: wind chill (Environment Canada formula), used at 10 °C and below with some wind */
+    o.feels = o.temp === o.temp && o.wind === o.wind && o.temp <= 10 && o.wind > 4.8 ? 13.12 + 0.6215 * o.temp - 11.37 * Math.pow(o.wind, 0.16) + 0.3965 * o.temp * Math.pow(o.wind, 0.16) : o.temp;
     /* how sure is this estimate? 0 = clear-cut, 1 = a coin toss */
     let u = 0;
     if (o.leff === o.leff) u = 0.8 * (1 - Math.abs(2 * o.leff - 1));
@@ -2024,14 +2038,14 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     const L = near ? fc.leff[x] : prof.at ? prof.at(ele) : fc.lowH[x];
     const p = Sun.position(fc.t0 + h * 3600000 + 1800000, lat, lon);
     const sun = p.alt > 1 ? E.cloudFactor(L, fc.midH[x], fc.highH[x]) : 0;
-    return { sun: sun, low: L, up: p.alt > 0, temp: fc.temp[x], vis: fc.vis[x], ref: best, prof: prof };
+    return { sun: sun, low: L, up: p.alt > 0, temp: fc.temp[x], vis: fc.vis[x], wind: fc.wind[x], wdir: fc.wdir[x], ref: best, prof: prof };
   };
 
   /* ------------------------------------------------------------------ live measurements (MeteoSwiss) */
   const OBS = 'https://data.geo.admin.ch/ch.meteoschweiz.messwerte-';
   E.loadObs = async function () {
     const get = (layer) => U.getJSON(OBS + layer + '/ch.meteoschweiz.messwerte-' + layer + '_en.json', { timeout: 20000 });
-    const [sun, temp, rh] = await Promise.all([get('sonnenscheindauer-10min'), get('lufttemperatur-10min').catch(() => null), get('luftfeuchtigkeit-10min').catch(() => null)]);
+    const [sun, temp, rh, wind] = await Promise.all([get('sonnenscheindauer-10min'), get('lufttemperatur-10min').catch(() => null), get('luftfeuchtigkeit-10min').catch(() => null), get('windgeschwindigkeit-kmh-10min').catch(() => null)]);
     const st = {};
     const add = (fc, key) => {
       if (!fc || !fc.features) return;
@@ -2043,10 +2057,11 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
           st[id] = { id: id, n: pr.station_name, la: ll[0], lo: ll[1], e: Math.round(parseFloat(pr.altitude)) || (meta && meta.e) || 0, hzArr: meta ? meta.hzArr : null };
         }
         st[id][key] = +pr.value;
+        if (key === 'w' && pr.wind_direction != null) st[id].wd = +pr.wind_direction;
         if (key === 'sun') { st[id].ts = Date.parse(pr.reference_ts); if (pr.altitude) st[id].e = Math.round(parseFloat(pr.altitude)); }
       });
     };
-    add(sun, 'sun'); add(temp, 't'); add(rh, 'rh');
+    add(sun, 'sun'); add(temp, 't'); add(rh, 'rh'); add(wind, 'w');
     const list = Object.keys(st).map((k) => st[k]);
     let ts = 0;
     list.forEach((s) => { if (s.ts > ts) ts = s.ts; });
@@ -2444,7 +2459,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     return pr;
   }
   const ATTR = '&copy; <a href="https://www.swisstopo.admin.ch/" target="_blank" rel="noopener">swisstopo</a>';
-  let map, base, under, fog, green, forest, gPlaces, gStations, gWebcams, homeMk, meMk, meCircle, routeLine, handlers = {};
+  let map, base, under, fog, green, forest, wind, gPlaces, gStations, gWebcams, homeMk, meMk, meCircle, routeLine, handlers = {};
   const markers = {};
 
   const tileLat = (yn) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * yn))) * 180) / Math.PI;
@@ -2521,8 +2536,99 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     repaint: function () { for (const k in this._tiles) this.paint(this._tiles[k].el); },
   });
 
+  /* Wind: streaks drift with the forecast wind of the chosen hour, blended between places by distance.
+     Faster and darker where it blows harder. With reduced motion, still arrows are drawn instead. */
+  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const WindLayer = L.Layer.extend({
+    onAdd: function (m) {
+      this._c = L.DomUtil.create('canvas', 'wind-canvas', m.getPane('wind'));
+      this._ctx = this._c.getContext('2d');
+      m.on('movestart zoomstart', this._stop, this); m.on('moveend resize', this._reset, this);
+      this._reset();
+    },
+    onRemove: function (m) {
+      this._stop(); m.off('movestart zoomstart', this._stop, this); m.off('moveend resize', this._reset, this);
+      L.DomUtil.remove(this._c); this._c = null;
+    },
+    setField: function (fn) { this._fn = fn; if (this._map) this._reset(); },
+    setActive: function (on) { if (this._active === on) return; this._active = on; if (this._map) this._reset(); },
+    _stop: function () { cancelAnimationFrame(this._raf); this._raf = 0; if (this._c) this._ctx.clearRect(0, 0, this._c.width, this._c.height); },
+    _reset: function () {
+      this._stop();
+      const m = this._map, size = m.getSize(), c = this._c, dpr = Math.min(2, window.devicePixelRatio || 1);
+      L.DomUtil.setPosition(c, m.containerPointToLayerPoint([0, 0]));
+      c.width = size.x * dpr; c.height = size.y * dpr; c.style.width = size.x + 'px'; c.style.height = size.y + 'px';
+      this._ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!this._fn || this._active === false || !size.x) return;
+      const dark = SS.app && SS.app.isDark && SS.app.isDark();
+      this._col = dark ? '255,255,255' : '23,36,45';
+      const S = 10, gw = Math.ceil(size.x / S) + 1, gh = Math.ceil(size.y / S) + 1, u = new Float32Array(gw * gh), v = new Float32Array(gw * gh), sp = new Float32Array(gw * gh), k = 0.04;
+      for (let j = 0; j < gh; j++) {
+        for (let i = 0; i < gw; i++) {
+          const ll = m.containerPointToLatLng([i * S, j * S]), w = this._fn(ll.lat, ll.lng), idx = j * gw + i;
+          if (!w) continue;
+          const to = ((w.dir + 180) * Math.PI) / 180;          /* the wind blows from dir towards dir + 180 */
+          const pxf = w.speed < 0.5 ? 0 : 0.35 + w.speed * k;      /* pixels per frame: light winds still move visibly */
+          u[idx] = Math.sin(to) * pxf; v[idx] = -Math.cos(to) * pxf; sp[idx] = w.speed;
+        }
+      }
+      this._g = { S: S, gw: gw, gh: gh, u: u, v: v, sp: sp, W: size.x, H: size.y };
+      if (reduceMotion) { this._arrows(); return; }
+      const n = Math.round(Math.min(1400, Math.max(250, (size.x * size.y) / 650)));
+      this._p = [];
+      for (let q = 0; q < n; q++) this._p.push(this._spawn({}));
+      const tick = () => { this._step(); this._raf = requestAnimationFrame(tick); };
+      this._raf = requestAnimationFrame(tick);
+    },
+    _spawn: function (p) { const g = this._g; p.x = Math.random() * g.W; p.y = Math.random() * g.H; p.age = Math.floor(Math.random() * 60); p.life = 50 + Math.random() * 60; return p; },
+    _at: function (x, y) {
+      const g = this._g, fx = x / g.S, fy = y / g.S, i = Math.floor(fx), j = Math.floor(fy);
+      if (i < 0 || j < 0 || i >= g.gw - 1 || j >= g.gh - 1) return null;
+      const a = fx - i, b = fy - j, i0 = j * g.gw + i, i1 = i0 + 1, i2 = i0 + g.gw, i3 = i2 + 1;
+      const lerp = (A) => (A[i0] * (1 - a) + A[i1] * a) * (1 - b) + (A[i2] * (1 - a) + A[i3] * a) * b;
+      return [lerp(g.u), lerp(g.v), lerp(g.sp)];
+    },
+    _step: function () {
+      const ctx = this._ctx, g = this._g;
+      ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = 'rgba(0,0,0,0.92)'; ctx.fillRect(0, 0, g.W, g.H);
+      ctx.globalCompositeOperation = 'source-over'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      const bands = [[], [], []];
+      for (let q = 0; q < this._p.length; q++) {
+        const p = this._p[q], w = this._at(p.x, p.y);
+        if (!w || ++p.age > p.life || w[2] < 0.5) { this._spawn(p); p.age = 0; continue; }
+        const nx = p.x + w[0], ny = p.y + w[1];
+        bands[w[2] < 15 ? 0 : w[2] < 35 ? 1 : 2].push(p.x, p.y, nx, ny);
+        p.x = nx; p.y = ny;
+      }
+      for (let b = 0; b < 3; b++) {
+        const arr = bands[b];
+        if (!arr.length) continue;
+        ctx.strokeStyle = 'rgba(' + this._col + ',' + [0.5, 0.7, 0.92][b] + ')';
+        ctx.beginPath();
+        for (let q = 0; q < arr.length; q += 4) { ctx.moveTo(arr[q], arr[q + 1]); ctx.lineTo(arr[q + 2], arr[q + 3]); }
+        ctx.stroke();
+      }
+    },
+    _arrows: function () {
+      const ctx = this._ctx, g = this._g;
+      ctx.strokeStyle = 'rgba(' + this._col + ',0.7)'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let y = 24; y < g.H; y += 48) {
+        for (let x = 24; x < g.W; x += 48) {
+          const w = this._at(x, y);
+          if (!w || w[2] < 1) continue;
+          const a = Math.atan2(w[1], w[0]), len = Math.min(20, 6 + w[2] * 0.4), ca = Math.cos(a), sa = Math.sin(a);
+          const x1 = x - ca * len * 0.5, y1 = y - sa * len * 0.5, x2 = x + ca * len * 0.5, y2 = y + sa * len * 0.5;
+          ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+          ctx.lineTo(x2 - Math.cos(a - 0.5) * 5, y2 - Math.sin(a - 0.5) * 5); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(a + 0.5) * 5, y2 - Math.sin(a + 0.5) * 5);
+        }
+      }
+      ctx.stroke();
+    },
+  });
+
   const underStyle = () => (SS.app && SS.app.isDark && SS.app.isDark() ? 'dark_all' : 'light_all');
-  M.refreshTheme = function () { if (fog && map.hasLayer(fog)) fog.repaint(); if (green && map.hasLayer(green)) green.repaint(); };
+  M.refreshTheme = function () { if (wind && map.hasLayer(wind)) wind._reset(); if (fog && map.hasLayer(fog)) fog.repaint(); if (green && map.hasLayer(green)) green.repaint(); };
 
   M.init = function (h) {
     handlers = h || {};
@@ -2537,6 +2643,8 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     map.createPane('fog').style.zIndex = 350;
     ['green', 'forest'].forEach((n, k) => { const p = map.createPane(n); p.style.zIndex = 240 + k * 10; p.style.pointerEvents = 'none'; });
     green = new GreenLayer();
+    const wp = map.createPane('wind'); wp.style.zIndex = 380; wp.style.pointerEvents = 'none';
+    wind = new WindLayer();
     forest = L.tileLayer(WMTS + 'ch.swisstopo.swisstlm3d-wald/default/current/3857/{z}/{x}/{y}.png', { pane: 'forest', opacity: 0.5, maxNativeZoom: 17, maxZoom: 18, bounds: [[45.6, 5.7], [47.95, 10.7]] });
     /* the national map has its own detailed colours close up, so the wash fades as you zoom in */
     const lushFade = () => { const z = map.getZoom(); green.setOpacity(z <= 11 ? 1 : z <= 12 ? 0.7 : z <= 13 ? 0.45 : 0.3); forest.setOpacity(z <= 12 ? 0.5 : 0.35); };
@@ -2571,11 +2679,13 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     [green, forest].forEach((l) => { if (!l) return; if (lush && !map.hasLayer(l)) l.addTo(map); if (!lush && map.hasLayer(l)) map.removeLayer(l); });
   };
   M.setLayer = function (name, on) {
-    const g = name === 'fog' ? fog : name === 'stations' ? gStations : gWebcams;
+    const g = name === 'fog' ? fog : name === 'wind' ? wind : name === 'stations' ? gStations : gWebcams;
     if (on && !map.hasLayer(g)) g.addTo(map);
     if (!on && map.hasLayer(g)) map.removeLayer(g);
     if (name === 'webcams' && on && !gWebcams._built) buildWebcams();
   };
+  M.setWind = function (fn) { if (wind) wind.setField(fn); };
+  M.setWindActive = function (on) { if (wind) wind.setActive(!!on); };
   M.setFog = function (fn) { M.fogFn = fn; if (map.hasLayer(fog)) fog.repaint(); };
 
   /* colour every place marker for the selected hour. info(p) -> {sun, state, dim, fav, sel} */
@@ -2598,6 +2708,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
       mk.bindPopup(() => '<b>' + U.esc(s.n) + '</b><br><span class="muted">MeteoSwiss station · ' + U.fmtAlt(s.e) + '</span><br>'
         + (s.canSee ? 'Sunshine: <b>' + Math.round(s.sun) + ' of 10 min</b>' : 'Sun not visible from here right now')
         + (s.t != null ? '<br>Temperature: ' + U.fmtTemp(s.t) : '') + (s.rh != null ? ' · Humidity: ' + Math.round(s.rh) + '%' : '')
+        + (s.w != null ? '<br>Wind: ' + U.fmtWind(s.w) + (s.wd != null ? ' from ' + U.compass(s.wd) : '') : '')
         + '<br><span class="muted">Measured ' + SS.tz.hm(s.ts) + '</span>');
       mk.addTo(gStations);
     });
@@ -2810,6 +2921,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
       if (r.day.fogBelowHours) tags.push('<span class="tag t-above">' + ic('sun') + 'Above the fog</span>');
       if (p.a.length === 3) tags.push('<span class="tag">' + ic(p.a[0] === 'walk' ? 'walk' : p.a[0] === 'cable' ? 'cable' : 'train') + p.a[2] + ' min ' + ACCESS[p.a[0]] + '</span>');
       if (r.closed) tags.push('<span class="tag t-warn">' + ic('warn') + 'Usually closed in winter</span>');
+      if (r.day.gust >= 50) tags.push('<span class="tag t-warn">' + ic('gust') + 'Gusts ' + U.fmtWind(r.day.gust) + '</span>');
       if (r.liftClosed) tags.push('<span class="tag t-warn">' + ic('warn') + 'No lift departures in the timetable</span>');
       else if (r.lift && r.lift.n > 0 && r.lift.last) tags.push('<span class="tag t-meas">' + ic('cable') + 'Lift running, last ' + T.hm(r.lift.last) + '</span>');
       const cr = today ? E.camResult(E.bestCam(p)) : null;
@@ -2890,7 +3002,9 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
       + '<div class="fact"><small>Sunny from</small><b>' + (d.first != null ? T.hm(d.first) + '–' + T.hm(d.last) : 'not expected') + '</b></div>'
       + '<div class="fact"><small>Terrain lets sun in</small><b>' + (win.first != null ? T.hm(win.first) + '–' + T.hm(win.last) : 'not at all') + '</b></div>'
       + '<div class="fact"><small>Temperature</small><b>' + (d.tMin === d.tMin ? U.fmtTemp(d.tMin) + ' to ' + U.fmtTemp(d.tMax) : '–') + '</b></div>'
+      + '<div class="fact"><small>Wind</small><b>' + (typeof o.wind === 'number' && o.wind === o.wind ? '<svg class="ic warrow" style="transform:rotate(' + Math.round(o.wdir + 180) + 'deg)" aria-hidden="true"><use href="#i-wind"/></svg>' + U.fmtWind(o.wind) + ' from ' + U.compass(o.wdir) : '–') + '</b></div>'
       + '<div class="fact"><small>Strongest gusts</small><b>' + U.fmtWind(d.gust) + '</b></div>'
+      + (o.feels === o.feels && o.temp === o.temp && o.temp - o.feels >= 2 ? '<div class="fact"><small>Feels like</small><b>' + U.fmtTemp(o.feels) + '</b></div>' : '')
       + (o.snow === o.snow && o.snow > 0.02 ? '<div class="fact"><small>Snow depth</small><b>' + (U.units() === 'imperial' ? Math.round(o.snow * 39.37) + ' in' : Math.round(o.snow * 100) + ' cm') + '</b></div>' : '') + '</div></div>';
     if (closed) h += '<div class="note warn">' + ic('warn') + '<span>The lift or road to ' + esc(p.n) + ' is usually closed in winter. Check the operator before you go.</span></div>';
     if (E.needsLift(p) && !E.fc.archive) {
@@ -2905,6 +3019,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     h += '<div class="card"><h3>Hour by hour <small>' + esc(T.date(dayStart + 43200000)) + '</small></h3><div class="hours">' + d.hours.map((x, k) => cell(x, k === curH)).join('') + '</div>'
       + '<div class="hourscale">' + [0, 3, 6, 9, 12, 15, 18, 21].map((x) => '<span>' + x + '</span>').join('') + '</div>'
       + '<div class="temps">' + [0, 3, 6, 9, 12, 15, 18, 21].map((x) => '<span>' + U.fmtTemp(d.hours[x].temp) + '</span>').join('') + '</div>'
+      + '<div class="winds" title="Wind (' + (U.units() === 'imperial' ? 'mph' : 'km/h') + ')">' + [0, 3, 6, 9, 12, 15, 18, 21].map((x) => { const w = d.hours[x]; return '<span>' + (typeof w.wind === 'number' && w.wind === w.wind ? '<svg class="ic warrow" style="transform:rotate(' + Math.round(w.wdir + 180) + 'deg)" aria-hidden="true"><use href="#i-wind"/></svg>' + Math.round(U.units() === 'imperial' ? w.wind * 0.621371 : w.wind) : '–') + '</span>'; }).join('') + '</div>'
       + '<div class="key"><span><i style="background:' + U.sunColor(0.9) + '"></i>sun</span><span><i style="background:' + U.sunColor(0.35) + '"></i>some sun</span><span><i style="background:' + U.sunColor(0) + '"></i>cloud or fog</span><span><i class="sh"></i>sun behind mountains</span><span><i class="ni"></i>night</span></div></div>';
     /* next days */
     const [ha, hb] = lightRange(dayStart);
@@ -2944,7 +3059,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     if (E.obs && !E.fc.archive) {
       const s = E.nearestStation(p.la, p.lo, p.e, 15, 400);
       if (s) h += '<div class="card"><h3>Measured nearby <small>' + T.hm(s.ts || E.obs.ts) + '</small></h3><p style="margin:0">' + esc(s.n) + ' (' + U.fmtAlt(s.e) + ', ' + U.fmtDist(s.dist) + ' away): '
-        + (s.sun == null ? '' : s.canSee ? '<b>' + Math.round(s.sun) + ' of the last 10 minutes sunny</b>' : 'the sun is not visible from the station right now') + (s.t != null ? ', ' + U.fmtTemp(s.t) : '') + (s.rh != null ? ', ' + Math.round(s.rh) + '% humidity' : '') + '.</p></div>';
+        + (s.sun == null ? '' : s.canSee ? '<b>' + Math.round(s.sun) + ' of the last 10 minutes sunny</b>' : 'the sun is not visible from the station right now') + (s.t != null ? ', ' + U.fmtTemp(s.t) : '') + (s.rh != null ? ', ' + Math.round(s.rh) + '% humidity' : '') + (s.w != null ? ', wind ' + U.fmtWind(s.w) + (s.wd != null ? ' from ' + U.compass(s.wd) : '') : '') + '.</p></div>';
     }
     sh.innerHTML = h + '</div>';
     sh.hidden = false; sh.scrollTop = 0;
@@ -3027,7 +3142,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     home: { lat: 47.3769, lon: 8.5417, name: 'Zürich', ele: 408, gps: false },
     units: 'metric', theme: 'auto', model: 'best_match', sort: 'best', maxTravel: 150, altMin: 0, altMax: 4000,
     kinds: { peak: true, hill: true, village: true, pass: true, town: true }, hideClosed: true, favOnly: false, favs: {}, reluctance: 1, mode: 'car',
-    base: 'color', layers: { fog: true, stations: true, webcams: false }, fogManual: null, archive: null,
+    base: 'color', layers: { fog: true, wind: true, stations: true, webcams: false }, fogManual: null, archive: null,
   };
   const saved = U.load(KEY, {}) || {};
   A.state = Object.assign({}, DEFAULTS, saved);
@@ -3130,12 +3245,34 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
       return sw ? st / sw : 0;
     });
   }
+  /* wind field for the map: the forecast wind at every place for the chosen hour, blended by distance */
+  function windField() {
+    const fc = E.fc, h = fc ? E.hourIndex(A.sel.atMs) : -1;
+    if (!A.state.layers.wind || !fc || h < 0 || h >= fc.n) { windField.key = null; M.setWind(null); return; }
+    const key = fc.fetched + ':' + h;
+    if (windField.key === key) return;                 /* same hour and data: keep the animation running */
+    const pts = [];
+    E.places.forEach((p) => { const x = p.i * fc.n + h, s = fc.wind[x], d = fc.wdir[x]; if (s === s && d === d) pts.push([p.la, p.lo, s, (d * Math.PI) / 180]); });
+    if (pts.length < 10) { windField.key = null; M.setWind(null); return; }
+    windField.key = key;
+    M.setWind((lat, lon) => {
+      let sw = 0, su = 0, sv = 0, ss = 0;
+      for (let k = 0; k < pts.length; k++) {
+        const q = pts[k], dy = (lat - q[0]) * 111, dx = (lon - q[1]) * 76, d2 = dx * dx + dy * dy;
+        if (d2 > 2500) continue;
+        const w = 1 / (d2 + 25);
+        su += w * Math.sin(q[3]) * q[2]; sv += w * Math.cos(q[3]) * q[2]; ss += w * q[2]; sw += w;
+      }
+      return sw ? { speed: ss / sw, dir: ((Math.atan2(su, sv) * 180) / Math.PI + 360) % 360 } : null;
+    });
+  }
   function paintMap() {
     if (!E.fc) return;
     const h = E.hourIndex(A.sel.atMs), inList = {};
     (A.ranked || []).forEach((r) => { inList[r.p.id] = 1; });
     M.paintPlaces((p) => { const o = E.hour(p.i, h) || { state: 'nodata', sun: 0 }; return { sun: o.sun, state: o.state, dim: !inList[p.id], fav: !!A.state.favs[p.id], sel: A.selPlace === p.id }; });
     fogField();
+    windField();
     UI.renderLegend();
   }
   A.render = function () {
@@ -3210,13 +3347,15 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     $('#app').dataset.view = v;
     $('#view-label').textContent = v === 'map' ? 'List' : 'Map';
     $('#view-ic').setAttribute('href', v === 'map' ? '#i-list' : '#i-map');
+    M.setWindActive(v === 'map' || window.innerWidth >= 900);
     setTimeout(() => { M.invalidate(); paintMap(); }, 30);
   }
   function syncLayerUi() {
     const s = A.state;
     U.$$('#base-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.base === s.base)));
     $('#lay-fog').checked = s.layers.fog;
-    $('#btn-fog').setAttribute('aria-pressed', String(!!s.layers.fog)); $('#btn-fog span').textContent = s.layers.fog ? 'Fog on' : 'Fog off'; $('#lay-stations').checked = s.layers.stations; $('#lay-webcams').checked = s.layers.webcams;
+    $('#btn-fog').setAttribute('aria-pressed', String(!!s.layers.fog)); $('#btn-fog span').textContent = s.layers.fog ? 'Fog on' : 'Fog off';
+    $('#btn-wind').setAttribute('aria-pressed', String(!!s.layers.wind)); $('#btn-wind span').textContent = s.layers.wind ? 'Wind on' : 'Wind off'; $('#lay-stations').checked = s.layers.stations; $('#lay-webcams').checked = s.layers.webcams;
     $('#fog-manual').checked = s.fogManual != null; $('#fog-top').disabled = s.fogManual == null;
     if (s.fogManual != null) $('#fog-top').value = s.fogManual;
     $('#fog-top-label').textContent = s.fogManual != null ? U.fmtAlt(s.fogManual) : 'automatic';
@@ -3252,6 +3391,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     $('#btn-view').addEventListener('click', () => setView($('#app').dataset.view === 'map' ? 'list' : 'map'));
     $('#btn-layers').addEventListener('click', () => { const p = $('#layers'); p.hidden = !p.hidden; $('#btn-layers').classList.toggle('on', !p.hidden); });
     $('#btn-locate').addEventListener('click', A.useGps);
+    $('#btn-wind').addEventListener('click', () => { const on = !A.state.layers.wind; A.state.layers.wind = on; A.save(); M.setLayer('wind', on); windField(); syncLayerUi(); UI.renderLegend(); UI.toast(on ? 'Wind shown on the map' : 'Wind hidden'); });
     $('#btn-fog').addEventListener('click', () => { const on = !A.state.layers.fog; A.state.layers.fog = on; A.save(); M.setLayer('fog', on); fogField(); syncLayerUi(); UI.toast(on ? 'Fog shown on the map' : 'Fog hidden'); });
     $('#base-seg').addEventListener('click', (e) => { const b = e.target.closest('[data-base]'); if (!b) return; A.state.base = b.dataset.base; A.state.baseChosen = true; A.save(); M.setBase(A.state.base); syncLayerUi(); });
     [['lay-fog', 'fog'], ['lay-stations', 'stations'], ['lay-webcams', 'webcams']].forEach((x) => {
@@ -3335,7 +3475,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     if (SS.native) SS.native.onBack(A.back);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
     if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { if (A.state.theme === 'auto') { M.refreshTheme(); paintMap(); } }); }
-    window.addEventListener('resize', U.debounce(() => M.invalidate(), 150));
+    window.addEventListener('resize', U.debounce(() => { M.invalidate(); M.setWindActive($('#app').dataset.view === 'map' || window.innerWidth >= 900); }, 150));
   }
   function openPlace(id) {
     UI.openPlace(id); paintMap(); followUp();
@@ -3355,7 +3495,8 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     UI.renderBrief(); UI.renderList();
     M.init({ onPlace: openPlace, onMapClick: pointForecast });
     M.setBase(A.state.base); M.setHome(A.home);
-    ['fog', 'stations', 'webcams'].forEach((k) => M.setLayer(k, !!A.state.layers[k]));
+    ['fog', 'wind', 'stations', 'webcams'].forEach((k) => M.setLayer(k, !!A.state.layers[k]));
+    M.setWindActive($('#app').dataset.view === 'map' || window.innerWidth >= 900);
     M.fitAround(A.home, 75);
     if (M.leaflet.getZoom() < M.leaflet.getMinZoom()) M.leaflet.setZoom(M.leaflet.getMinZoom());
     wire(); syncLayerUi(); UI.renderWhen();

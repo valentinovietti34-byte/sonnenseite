@@ -16,13 +16,14 @@
   const SS = window.SS, U = SS.util, T = SS.tz, Sun = SS.sun;
   const E = (SS.engine = {});
 
-  const API_VARS = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'temperature_2m', 'wind_gusts_10m', 'precipitation', 'visibility', 'relative_humidity_2m', 'snow_depth'];
-  const KEYS = ['low', 'mid', 'high', 'temp', 'gust', 'precip', 'vis', 'rh', 'snow'];
+  /* ten variables: Open-Meteo counts a request with more than ten as several calls */
+  const API_VARS = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'temperature_2m', 'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m', 'precipitation', 'visibility', 'snow_depth'];
+  const KEYS = ['low', 'mid', 'high', 'temp', 'wind', 'wdir', 'gust', 'precip', 'vis', 'snow'];
   /* cache quantisation: value -> 0..250 (255 = missing) */
   const Q = {
-    low: [1, 0], mid: [1, 0], high: [1, 0], rh: [1, 0], temp: [2, 60], gust: [1, 0], precip: [10, 0], vis: [1 / 300, 0], snow: [50, 0],
+    low: [1, 0], mid: [1, 0], high: [1, 0], wind: [1, 0], wdir: [0.5, 0], temp: [2, 60], gust: [1, 0], precip: [10, 0], vis: [1 / 300, 0], snow: [50, 0],
   };
-  const FC_KEY = 'ss.forecast.v2';
+  const FC_KEY = 'ss.forecast.v3';
   const FC_MAX_AGE = 60 * 60000;
 
   E.MODELS = [
@@ -226,8 +227,10 @@
     if (!fc || h < 0 || h >= n) return null;
     const x = i * n + h, o = {
       ms: fc.t0 + h * 3600000, sun: fc.sun[x], terr: fc.terr[x], up: fc.up[x], low: fc.lowH[x], leff: fc.leff[x], mid: fc.midH[x], high: fc.highH[x],
-      temp: fc.temp[x], gust: fc.gust[x], precip: fc.precip[x], vis: fc.vis[x], rh: fc.rh[x], snow: fc.snow[x], fogBelow: !!fc.fogBelow[x], lifted: !!fc.lifted[x], meas: fc.meas ? fc.meas[x] : NaN, fogTop: fc.fogTop ? fc.fogTop[x] : NaN,
+      temp: fc.temp[x], gust: fc.gust[x], precip: fc.precip[x], vis: fc.vis[x], wind: fc.wind[x], wdir: fc.wdir[x], snow: fc.snow[x], fogBelow: !!fc.fogBelow[x], lifted: !!fc.lifted[x], meas: fc.meas ? fc.meas[x] : NaN, fogTop: fc.fogTop ? fc.fogTop[x] : NaN,
     };
+    /* felt temperature: wind chill (Environment Canada formula), used at 10 °C and below with some wind */
+    o.feels = o.temp === o.temp && o.wind === o.wind && o.temp <= 10 && o.wind > 4.8 ? 13.12 + 0.6215 * o.temp - 11.37 * Math.pow(o.wind, 0.16) + 0.3965 * o.temp * Math.pow(o.wind, 0.16) : o.temp;
     /* how sure is this estimate? 0 = clear-cut, 1 = a coin toss */
     let u = 0;
     if (o.leff === o.leff) u = 0.8 * (1 - Math.abs(2 * o.leff - 1));
@@ -315,14 +318,14 @@
     const L = near ? fc.leff[x] : prof.at ? prof.at(ele) : fc.lowH[x];
     const p = Sun.position(fc.t0 + h * 3600000 + 1800000, lat, lon);
     const sun = p.alt > 1 ? E.cloudFactor(L, fc.midH[x], fc.highH[x]) : 0;
-    return { sun: sun, low: L, up: p.alt > 0, temp: fc.temp[x], vis: fc.vis[x], ref: best, prof: prof };
+    return { sun: sun, low: L, up: p.alt > 0, temp: fc.temp[x], vis: fc.vis[x], wind: fc.wind[x], wdir: fc.wdir[x], ref: best, prof: prof };
   };
 
   /* ------------------------------------------------------------------ live measurements (MeteoSwiss) */
   const OBS = 'https://data.geo.admin.ch/ch.meteoschweiz.messwerte-';
   E.loadObs = async function () {
     const get = (layer) => U.getJSON(OBS + layer + '/ch.meteoschweiz.messwerte-' + layer + '_en.json', { timeout: 20000 });
-    const [sun, temp, rh] = await Promise.all([get('sonnenscheindauer-10min'), get('lufttemperatur-10min').catch(() => null), get('luftfeuchtigkeit-10min').catch(() => null)]);
+    const [sun, temp, rh, wind] = await Promise.all([get('sonnenscheindauer-10min'), get('lufttemperatur-10min').catch(() => null), get('luftfeuchtigkeit-10min').catch(() => null), get('windgeschwindigkeit-kmh-10min').catch(() => null)]);
     const st = {};
     const add = (fc, key) => {
       if (!fc || !fc.features) return;
@@ -334,10 +337,11 @@
           st[id] = { id: id, n: pr.station_name, la: ll[0], lo: ll[1], e: Math.round(parseFloat(pr.altitude)) || (meta && meta.e) || 0, hzArr: meta ? meta.hzArr : null };
         }
         st[id][key] = +pr.value;
+        if (key === 'w' && pr.wind_direction != null) st[id].wd = +pr.wind_direction;
         if (key === 'sun') { st[id].ts = Date.parse(pr.reference_ts); if (pr.altitude) st[id].e = Math.round(parseFloat(pr.altitude)); }
       });
     };
-    add(sun, 'sun'); add(temp, 't'); add(rh, 'rh');
+    add(sun, 'sun'); add(temp, 't'); add(rh, 'rh'); add(wind, 'w');
     const list = Object.keys(st).map((k) => st[k]);
     let ts = 0;
     list.forEach((s) => { if (s.ts > ts) ts = s.ts; });

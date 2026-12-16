@@ -20,6 +20,8 @@ Built for the days when high fog sits over the Mittelland and Lake Zürich while
 - **Getting there:** drive time to the valley station plus lift or walk, one-tap navigation in Google or Apple Maps,
   route preview on the map, next public-transport connections, SBB timetable link, swisstopo hiking map.
 - **GPS:** use your position as the starting point; it is also shown on the map.
+- **Wind:** forecast wind speed and direction with gusts and a felt temperature on each place page, a gust warning in the list,
+  animated wind on the map (switch on or off), and live wind at the MeteoSwiss stations.
 - **Settings:** longest trip, how much closeness matters, altitude range, kinds of place, winter-closed lifts,
   saved places, weather model, units, theme, and **replay of any past day** (try 13 December 2025 for a classic fog day).
 

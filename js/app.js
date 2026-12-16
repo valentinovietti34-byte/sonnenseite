@@ -8,7 +8,7 @@
     home: { lat: 47.3769, lon: 8.5417, name: 'Zürich', ele: 408, gps: false },
     units: 'metric', theme: 'auto', model: 'best_match', sort: 'best', maxTravel: 150, altMin: 0, altMax: 4000,
     kinds: { peak: true, hill: true, village: true, pass: true, town: true }, hideClosed: true, favOnly: false, favs: {}, reluctance: 1, mode: 'car',
-    base: 'color', layers: { fog: true, stations: true, webcams: false }, fogManual: null, archive: null,
+    base: 'color', layers: { fog: true, wind: true, stations: true, webcams: false }, fogManual: null, archive: null,
   };
   const saved = U.load(KEY, {}) || {};
   A.state = Object.assign({}, DEFAULTS, saved);
@@ -111,12 +111,34 @@
       return sw ? st / sw : 0;
     });
   }
+  /* wind field for the map: the forecast wind at every place for the chosen hour, blended by distance */
+  function windField() {
+    const fc = E.fc, h = fc ? E.hourIndex(A.sel.atMs) : -1;
+    if (!A.state.layers.wind || !fc || h < 0 || h >= fc.n) { windField.key = null; M.setWind(null); return; }
+    const key = fc.fetched + ':' + h;
+    if (windField.key === key) return;                 /* same hour and data: keep the animation running */
+    const pts = [];
+    E.places.forEach((p) => { const x = p.i * fc.n + h, s = fc.wind[x], d = fc.wdir[x]; if (s === s && d === d) pts.push([p.la, p.lo, s, (d * Math.PI) / 180]); });
+    if (pts.length < 10) { windField.key = null; M.setWind(null); return; }
+    windField.key = key;
+    M.setWind((lat, lon) => {
+      let sw = 0, su = 0, sv = 0, ss = 0;
+      for (let k = 0; k < pts.length; k++) {
+        const q = pts[k], dy = (lat - q[0]) * 111, dx = (lon - q[1]) * 76, d2 = dx * dx + dy * dy;
+        if (d2 > 2500) continue;
+        const w = 1 / (d2 + 25);
+        su += w * Math.sin(q[3]) * q[2]; sv += w * Math.cos(q[3]) * q[2]; ss += w * q[2]; sw += w;
+      }
+      return sw ? { speed: ss / sw, dir: ((Math.atan2(su, sv) * 180) / Math.PI + 360) % 360 } : null;
+    });
+  }
   function paintMap() {
     if (!E.fc) return;
     const h = E.hourIndex(A.sel.atMs), inList = {};
     (A.ranked || []).forEach((r) => { inList[r.p.id] = 1; });
     M.paintPlaces((p) => { const o = E.hour(p.i, h) || { state: 'nodata', sun: 0 }; return { sun: o.sun, state: o.state, dim: !inList[p.id], fav: !!A.state.favs[p.id], sel: A.selPlace === p.id }; });
     fogField();
+    windField();
     UI.renderLegend();
   }
   A.render = function () {
@@ -191,13 +213,15 @@
     $('#app').dataset.view = v;
     $('#view-label').textContent = v === 'map' ? 'List' : 'Map';
     $('#view-ic').setAttribute('href', v === 'map' ? '#i-list' : '#i-map');
+    M.setWindActive(v === 'map' || window.innerWidth >= 900);
     setTimeout(() => { M.invalidate(); paintMap(); }, 30);
   }
   function syncLayerUi() {
     const s = A.state;
     U.$$('#base-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.base === s.base)));
     $('#lay-fog').checked = s.layers.fog;
-    $('#btn-fog').setAttribute('aria-pressed', String(!!s.layers.fog)); $('#btn-fog span').textContent = s.layers.fog ? 'Fog on' : 'Fog off'; $('#lay-stations').checked = s.layers.stations; $('#lay-webcams').checked = s.layers.webcams;
+    $('#btn-fog').setAttribute('aria-pressed', String(!!s.layers.fog)); $('#btn-fog span').textContent = s.layers.fog ? 'Fog on' : 'Fog off';
+    $('#btn-wind').setAttribute('aria-pressed', String(!!s.layers.wind)); $('#btn-wind span').textContent = s.layers.wind ? 'Wind on' : 'Wind off'; $('#lay-stations').checked = s.layers.stations; $('#lay-webcams').checked = s.layers.webcams;
     $('#fog-manual').checked = s.fogManual != null; $('#fog-top').disabled = s.fogManual == null;
     if (s.fogManual != null) $('#fog-top').value = s.fogManual;
     $('#fog-top-label').textContent = s.fogManual != null ? U.fmtAlt(s.fogManual) : 'automatic';
@@ -233,6 +257,7 @@
     $('#btn-view').addEventListener('click', () => setView($('#app').dataset.view === 'map' ? 'list' : 'map'));
     $('#btn-layers').addEventListener('click', () => { const p = $('#layers'); p.hidden = !p.hidden; $('#btn-layers').classList.toggle('on', !p.hidden); });
     $('#btn-locate').addEventListener('click', A.useGps);
+    $('#btn-wind').addEventListener('click', () => { const on = !A.state.layers.wind; A.state.layers.wind = on; A.save(); M.setLayer('wind', on); windField(); syncLayerUi(); UI.renderLegend(); UI.toast(on ? 'Wind shown on the map' : 'Wind hidden'); });
     $('#btn-fog').addEventListener('click', () => { const on = !A.state.layers.fog; A.state.layers.fog = on; A.save(); M.setLayer('fog', on); fogField(); syncLayerUi(); UI.toast(on ? 'Fog shown on the map' : 'Fog hidden'); });
     $('#base-seg').addEventListener('click', (e) => { const b = e.target.closest('[data-base]'); if (!b) return; A.state.base = b.dataset.base; A.state.baseChosen = true; A.save(); M.setBase(A.state.base); syncLayerUi(); });
     [['lay-fog', 'fog'], ['lay-stations', 'stations'], ['lay-webcams', 'webcams']].forEach((x) => {
@@ -316,7 +341,7 @@
     if (SS.native) SS.native.onBack(A.back);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
     if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { if (A.state.theme === 'auto') { M.refreshTheme(); paintMap(); } }); }
-    window.addEventListener('resize', U.debounce(() => M.invalidate(), 150));
+    window.addEventListener('resize', U.debounce(() => { M.invalidate(); M.setWindActive($('#app').dataset.view === 'map' || window.innerWidth >= 900); }, 150));
   }
   function openPlace(id) {
     UI.openPlace(id); paintMap(); followUp();
@@ -336,7 +361,8 @@
     UI.renderBrief(); UI.renderList();
     M.init({ onPlace: openPlace, onMapClick: pointForecast });
     M.setBase(A.state.base); M.setHome(A.home);
-    ['fog', 'stations', 'webcams'].forEach((k) => M.setLayer(k, !!A.state.layers[k]));
+    ['fog', 'wind', 'stations', 'webcams'].forEach((k) => M.setLayer(k, !!A.state.layers[k]));
+    M.setWindActive($('#app').dataset.view === 'map' || window.innerWidth >= 900);
     M.fitAround(A.home, 75);
     if (M.leaflet.getZoom() < M.leaflet.getMinZoom()) M.leaflet.setZoom(M.leaflet.getMinZoom());
     wire(); syncLayerUi(); UI.renderWhen();
