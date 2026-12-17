@@ -845,7 +845,7 @@ select { border: 1px solid var(--line); background: var(--surface); border-radiu
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
 .check { display: flex; gap: 8px; align-items: baseline; font-size: 14px; flex-wrap: wrap; }
 .check input { accent-color: var(--sun); transform: translateY(2px); }
-.check small { color: var(--muted); font-size: 12px; flex-basis: 100%; padding-left: 24px; margin-top: -2px; }
+.check small { color: var(--muted); font-size: 12px; flex-basis: 100%; padding-left: 26px; margin-top: -2px; }
 .fogctl { border-top: 1px solid var(--line); padding-top: 9px; }
 .fogslider { display: flex; gap: 10px; align-items: center; }
 .fogslider input { flex: 1; accent-color: var(--sun); min-width: 0; }
@@ -1116,6 +1116,29 @@ body { font-size: 15px; letter-spacing: 0; }
 [data-theme="dark"] .tag.t-eve { background: #4a2e14; color: #ffcf9e; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tag.t-eve { background: #4a2e14; color: #ffcf9e; } }
 .satnote { font-weight: 600; font-size: 12px; margin-bottom: 4px; }
+/* smoother zooming: place names are not redrawn during the zoom animation */
+.leaflet-zoom-anim .mk span { visibility: hidden; }
+.leaflet-zoom-anim .wind-canvas { visibility: hidden; }
+/* comfortable touch targets */
+.leaflet-touch .leaflet-bar a, .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; font-size: 20px; }
+.daymini { min-height: 40px; }
+.check input[type="checkbox"] { width: 18px; height: 18px; flex: none; }
+.check { min-height: 32px; }
+
+/* first-time intro */
+.intro { position: fixed; inset: 0; z-index: 3000; background: rgba(14, 22, 27, .55); display: grid; place-items: center; padding: 16px; animation: introfade .2s ease-out; }
+.intro-card { background: var(--surface); color: var(--ink); border-radius: 22px; box-shadow: var(--shadow); width: min(400px, 100%); padding: 18px 20px 16px; }
+.intro-art svg { width: 100%; height: auto; display: block; font-family: var(--f-body); }
+.intro-card h2 { font: 800 22px/1.2 var(--f-display); margin: 16px 0 6px; letter-spacing: -.01em; }
+.intro-card p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.intro-dots { display: flex; gap: 6px; justify-content: center; margin: 16px 0 12px; }
+.intro-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.intro-dots i.on { background: var(--sun); width: 20px; border-radius: 4px; }
+.intro-btns { display: flex; justify-content: space-between; gap: 10px; }
+.intro-btns .btn { min-width: 96px; justify-content: center; }
+@keyframes introfade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .intro { animation: none; } }
+.intro-art { border-radius: 14px; overflow: hidden; }
 
 </style>
 </head>
@@ -1223,7 +1246,7 @@ body { font-size: 15px; letter-spacing: 0; }
         <label class="check"><input type="checkbox" id="lay-webcams"> Webcams</label>
         <div class="fogctl">
           <label class="check"><input type="checkbox" id="fog-manual"> Set the fog top by hand</label>
-          <div class="fogslider"><input type="range" id="fog-top" min="400" max="2600" step="25" value="1000" disabled><output id="fog-top-label">1,000 m</output></div>
+          <div class="fogslider"><input type="range" id="fog-top" aria-label="Fog top height" min="400" max="2600" step="25" value="1000" disabled><output id="fog-top-label">1,000 m</output></div>
         </div>
       </div>
       <div class="legend" id="legend"></div>
@@ -1288,7 +1311,10 @@ body { font-size: 15px; letter-spacing: 0; }
     'From OpenStreetMap. Opening hours change in winter: call ahead.': 'Aus OpenStreetMap. Im Winter ändern Öffnungszeiten: vorher anrufen.', 'No restaurant or hut is mapped close by. Bring a snack.': 'In der Nähe ist kein Restaurant und keine Hütte eingetragen. Nimm etwas zu essen mit.',
     'Could not load places to eat right now.': 'Essensorte konnten gerade nicht geladen werden.', 'Winter hiking trails': 'Winterwanderwege', 'official pink winter trails, zoom in': 'offizielle pinke Winterwanderwege, hineinzoomen', 'Snowshoe trails': 'Schneeschuhrouten', 'marked snowshoe routes, zoom in': 'markierte Schneeschuhtrails, hineinzoomen',
     'Satellite image': 'Satellitenbild', 'Meteosat, about 25 minutes old: fog is smooth white in the valleys': 'Meteosat, etwa 25 Minuten alt: Nebel ist glattes Weiss in den Tälern', 'Zoom in to see the trails': 'Zoom hinein, um die Wege zu sehen', 'Road status': 'Strassenzustand',
-    'This weekend': 'Dieses Wochenende', 'Saturday': 'Samstag', 'Sunday': 'Sonntag', 'No clear sunny trip': 'Kein klarer Sonnenausflug', 'Sunny at home too': 'Auch zu Hause sonnig', 'Some sun at home': 'Zu Hause etwas Sonne', 'Grey at home': 'Zu Hause grau', 'Check again closer to the day': 'Schau kurz vorher nochmals nach',
+    'on and off': 'mit Unterbrüchen', 'Find the sun above the fog': 'Finde die Sonne über dem Nebel', 'In winter a lid of fog often sits over Zürich and the lowlands. Just above it the sky is blue. The app works out where that line is and which places rise above it.': 'Im Winter liegt oft ein Nebeldeckel über Zürich und dem Flachland. Gleich darüber ist der Himmel blau. Die App berechnet, wo diese Grenze liegt und welche Orte darüber hinausragen.',
+    'Follow the yellow signpost': 'Folge dem gelben Wegweiser', 'Yellow marks only one thing: the best trip from your starting point right now, with the travel time. Tap it for webcams, the hour-by-hour forecast and directions.': 'Gelb markiert nur eines: den besten Ausflug von deinem Startpunkt aus, mit der Reisezeit. Tipp darauf für Webcams, die Prognose Stunde für Stunde und den Weg.',
+    'Use the map buttons': 'Nutze die Kartenknöpfe', 'Switch the fog and the moving wind lines on or off, and open the layers for satellite images, winter trails and avalanche danger. Tap anywhere on the map for the sun at that spot.': 'Schalte Nebel und die bewegten Windlinien ein oder aus und öffne die Ebenen für Satellitenbilder, Winterwege und Lawinengefahr. Tipp irgendwo auf die Karte für die Sonne an diesem Punkt.',
+    'Skip': 'Überspringen', 'Next': 'Weiter', 'Start': 'Los geht’s', 'Back': 'Zurück', 'Show the intro again': 'Einführung nochmals zeigen', 'Rigi Kulm': 'Rigi Kulm', 'Fog top height': 'Höhe der Nebelobergrenze', 'This weekend': 'Dieses Wochenende', 'Saturday': 'Samstag', 'Sunday': 'Sonntag', 'No clear sunny trip': 'Kein klarer Sonnenausflug', 'Sunny at home too': 'Auch zu Hause sonnig', 'Some sun at home': 'Zu Hause etwas Sonne', 'Grey at home': 'Zu Hause grau', 'Check again closer to the day': 'Schau kurz vorher nochmals nach',
     'Leave by': 'Losfahren bis', 'Leave now': 'Jetzt losfahren', '(expected)': '(erwartet)', 'Full SLF bulletin': 'Ganzes SLF-Lawinenbulletin', 'Avalanche danger': 'Lawinengefahr', 'Hiking trails': 'Wanderwege', 'official yellow trails, zoom in to see them': 'offizielle Wanderwege, zum Sehen hineinzoomen', 'SLF bulletin, by region': 'SLF-Bulletin, nach Region', 'Zoom in to see the hiking trails': 'Zoom hinein, um die Wanderwege zu sehen',
     '1 Low': '1 Gering', '2 Moderate': '2 Mässig', '3 Considerable': '3 Erheblich', '4 High': '4 Gross', '5 Very high': '5 Sehr gross',
     'Light': 'Hell', 'Grey': 'Grau', 'Fog on': 'Nebel an', 'Wind on': 'Wind an', 'Wind off': 'Wind aus', 'Wind on the map': 'Wind auf der Karte', 'Wind shown on the map': 'Wind auf der Karte eingeblendet', 'Wind hidden': 'Wind ausgeblendet', 'Moving lines show the wind': 'Die bewegten Linien zeigen den Wind', 'Feels like': 'Gefühlt', 'Fog off': 'Nebel aus', 'Fog on the map': 'Nebel auf der Karte', 'Fog shown on the map': 'Nebel auf der Karte eingeblendet', 'Fog hidden': 'Nebel ausgeblendet', 'Topo': 'Topo', 'Winter': 'Winter', 'Aerial': 'Luftbild', 'Sea of fog': 'Nebelmeer', 'terrain below the fog top': 'Gelände unter der Nebelobergrenze',
@@ -1356,10 +1382,11 @@ body { font-size: 15px; letter-spacing: 0; }
   const CONF = { 'Sun likely': 'Sonne wahrscheinlich', '50/50': '50/50', 'Sun unlikely': 'Sonne unwahrscheinlich' };
   const REGION = { 'Central Switzerland': 'Zentralschweiz', 'Eastern Switzerland': 'Ostschweiz', 'Bernese Oberland': 'Berner Oberland', 'Lake Geneva & Vaud Alps': 'Genfersee & Waadtländer Alpen', 'Northern Switzerland': 'Nordschweiz', Valais: 'Wallis', Ticino: 'Tessin', 'Bern & Fribourg': 'Bern & Freiburg' };
   /* "at 09:00", "at Tomorrow 12:00", "at Wed 18 12:00" */
-  const when = (w) => w.replace(/^Tomorrow (\d\d:\d\d)$/, 'morgen um $1').replace(/^Today (\d\d:\d\d)$/, 'heute um $1').replace(/^(\w{3}) (\d{1,2}) (\d\d:\d\d)$/, (m, d, n, t) => 'am ' + (WD[d] || d) + ' ' + n + '. um ' + t).replace(/^(\d\d:\d\d)$/, 'um $1');
+  const when = (w) => w.replace(/^(\d\d:\d\d) tomorrow$/, 'morgen um $1').replace(/^(\d\d:\d\d) yesterday$/, 'gestern um $1').replace(/^(\d\d:\d\d) on (\w{3}) (\d{1,2})(?: \w{3})?$/, (m, t, d, n) => 'am ' + (WD[d] || d) + ' ' + n + '. um ' + t).replace(/^Tomorrow (\d\d:\d\d)$/, 'morgen um $1').replace(/^Today (\d\d:\d\d)$/, 'heute um $1').replace(/^(\w{3}) (\d{1,2}) (\d\d:\d\d)$/, (m, d, n, t) => 'am ' + (WD[d] || d) + ' ' + n + '. um ' + t).replace(/^(\d\d:\d\d)$/, 'um $1');
 
   const RULES = [
     [/^Fog up to about (.+)$/, 'Nebel bis etwa $1'],
+    [/^at (.+?) the low cloud ends at about (.+?)\. (You are under it; above that line the sky is open\.|You are above it\.)$/, (m, w, a, x) => when(w) + ' endet die tiefe Bewölkung bei etwa ' + a + '. ' + (/under/.test(x) ? 'Du bist darunter; darüber ist der Himmel offen.' : 'Du bist darüber.')],
     [/^at (.+?) the low cloud ends between (.+?) and (.+?)\. (You are under it; above that line the sky is open\.|You are above it\.)$/, (m, w, a, b, x) => when(w) + ' endet die tiefe Bewölkung zwischen ' + a + ' und ' + b + '. ' + (/under/.test(x) ? 'Du bist darunter; darüber ist der Himmel offen.' : 'Du bist darüber.')],
     [/^at (.+?) there is no clear layer up to (.+?)\. Going up will not help nearby; look further away\.$/, (m, w, a) => when(w) + ' gibt es bis ' + a + ' keine wolkenfreie Schicht. Höher hinauf hilft in der Nähe nicht; schau weiter weg.'],
     [/^at (.+?) the low cloud is broken\. Sun and grey take turns\.$/, (m, w) => when(w) + ' ist die tiefe Bewölkung lückenhaft. Sonne und Grau wechseln sich ab.'],
@@ -1376,7 +1403,7 @@ body { font-size: 15px; letter-spacing: 0; }
     [/^(?:(.+?) away · )?(.+?) of sun( after you arrive)?( · above the fog)?(?: · (\d+)° warmer)?(?: · leave by (\d\d:\d\d))?$/, (m, t, s, a, f, w, l) => (t ? t + ' entfernt · ' : '') + s + ' Sonne' + (a ? ' nach der Ankunft' : '') + (f ? ' · über dem Nebel' : '') + (w ? ' · ' + w + '° wärmer' : '') + (l ? ' · losfahren bis ' + l : '')],
     [/^(.+?) of sun · (Sun likely|50\/50|Sun unlikely)( · .+)?$/, (m, s, c, t) => s + ' Sonne · ' + { 'Sun likely': 'Sonne wahrscheinlich', '50/50': '50/50', 'Sun unlikely': 'Sonne unwahrscheinlich' }[c] + (t || '')],
     [/^Avalanche danger (\d)$/, 'Lawinengefahr $1'],
-    [/^Warmer than (.+)$/, 'Wärmer als $1'], [/^since (\d{4})$/, 'seit $1'], [/^Satellite image (\d\d:\d\d)$/, 'Satellitenbild $1'], [/^Satellite image from (\d\d:\d\d)$/, 'Satellitenbild von $1'],
+    [/^Warmer than (.+)$/, 'Wärmer als $1'], [/^1,798 m · 5 h of sun$/, '1’798 m · 5 h Sonne'], [/^since (\d{4})$/, 'seit $1'], [/^Satellite image (\d\d:\d\d)$/, 'Satellitenbild $1'], [/^Satellite image from (\d\d:\d\d)$/, 'Satellitenbild von $1'],
     [/^within (.+)$/, 'im Umkreis von $1'], [/^(.+) away · /, '$1 entfernt · '], [/^(Restaurant|Café|Mountain hut) · (.+?) away/, (m, k, d) => ({ Restaurant: 'Restaurant', 'Café': 'Café', 'Mountain hut': 'Berghütte' }[k]) + ' · ' + d + ' entfernt'],
     [/^This route crosses the (.+), usually closed in winter\. Check the road status or choose another route\.$/, (m, x) => 'Diese Route führt über ' + x.replace(/ and the /g, ' und ').replace(/ Pass road/g, 'passstrasse').replace(/ Pass\b/g, 'pass') + (/ and the /.test(x) ? ', die im Winter meist gesperrt sind.' : ', der im Winter meist gesperrt ist.') + ' Prüf den Strassenzustand oder wähl eine andere Route.'],
     [/^Share of (\d+) days with fog over the Swiss Plateau, October to February (\d+)–(\d+), with at least two hours of sun, from MeteoSwiss stations at a similar height nearby$/, 'Anteil der $1 Tage mit Nebel im Mittelland (Oktober bis Februar $2–$3) mit mindestens zwei Stunden Sonne, aus MeteoSchweiz-Stationen auf ähnlicher Höhe in der Nähe'],
@@ -2757,12 +2784,25 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
 
   const tileLat = (yn) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * yn))) * 180) / Math.PI;
 
+  /* Canvas tiles are painted a few at a time, within a small time budget per frame, so zooming and panning stay
+     smooth while new tiles come in. */
+  const paintQ = [];
+  let paintRaf = 0;
+  function queuePaint(job) { paintQ.push(job); if (!paintRaf) paintRaf = requestAnimationFrame(runPaint); }
+  function runPaint() {
+    paintRaf = 0;
+    const t0 = performance.now();
+    while (paintQ.length && performance.now() - t0 < 7) { const j = paintQ.shift(); try { j(); } catch (e) { /* a tile that failed stays empty */ } }
+    if (paintQ.length) paintRaf = requestAnimationFrame(runPaint);
+  }
+  const greenCache = new Map();
+
   const FogLayer = L.GridLayer.extend({
     options: { minZoom: 7, maxNativeZoom: 11, tileSize: 256, pane: 'fog', updateWhenZooming: false, keepBuffer: 1, bounds: [[44.9, 4.6], [48.7, 11.8]], attribution: 'Terrain: Mapzen' },
     createTile: function (coords, done) {
       const c = L.DomUtil.create('canvas', 'leaflet-tile'), self = this;
       c.width = c.height = 256; c._coords = coords;
-      loadElev(coords.z, coords.x, coords.y).then((el) => { c._elev = el; if (el) self.paint(c); done(null, c); });
+      loadElev(coords.z, coords.x, coords.y).then((el) => { c._elev = el; if (el) queuePaint(() => { self.paint(c); done(null, c); }); else done(null, c); });
       return c;
     },
     paint: function (c) {
@@ -2791,7 +2831,7 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
       }
       g.putImageData(img, 0, 0);
     },
-    repaint: function () { for (const k in this._tiles) this.paint(this._tiles[k].el); },
+    repaint: function () { for (const k in this._tiles) { const el = this._tiles[k].el; queuePaint(() => this.paint(el)); } },
   });
 
   /* Green land: a light green wash, multiplied over the topographic map, on land below the treeline. It fades out
@@ -2801,32 +2841,43 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
     options: { minZoom: 5, maxNativeZoom: 12, tileSize: 256, pane: 'green', updateWhenZooming: false, keepBuffer: 1, bounds: [[44.9, 4.6], [48.7, 11.8]] },
     createTile: function (coords, done) {
       const c = L.DomUtil.create('canvas', 'leaflet-tile'), self = this;
-      c.width = c.height = 256;
-      loadElev(coords.z, coords.x, coords.y).then((el) => { c._elev = el; if (el) self.paint(c); done(null, c); });
+      c.width = c.height = 256; c._key = coords.z + '/' + coords.x + '/' + coords.y;
+      loadElev(coords.z, coords.x, coords.y).then((el) => { c._elev = el; if (el) queuePaint(() => { self.paint(c); done(null, c); }); else done(null, c); });
       return c;
     },
     paint: function (c) {
       const el = c._elev, g = c.getContext('2d');
       if (!el) return;
-      const dark = SS.app && SS.app.isDark && SS.app.isDark();
+      const dark = SS.app && SS.app.isDark && SS.app.isDark(), ck = c._key + (dark ? 'd' : 'l'), hit = greenCache.get(ck);
+      if (hit) { g.putImageData(hit, 0, 0); return; }
       const R = dark ? 176 : 196, G = dark ? 214 : 226, B = dark ? 150 : 158, A = dark ? 205 : 235;
       const img = g.createImageData(256, 256), d = img.data;
       for (let y = 0, i = 0; y < 256; y++) {
-        const y0 = y > 0 ? -256 : 0, y1 = y < 255 ? 256 : 0;
+        const up = y > 0 ? -256 : 0, dn = y < 255 ? 256 : 0;
         for (let x = 0; x < 256; x++, i++) {
           const h = el[i];
           if (h > 2300) continue;
-          const x0 = x > 0 ? -1 : 0, x1 = x < 255 ? 1 : 0;
-          let mn = h, mx = h;
-          for (const dy of [y0, 0, y1]) for (const dx of [x0, 0, x1]) { const v = el[i + dy + dx]; if (v < mn) mn = v; else if (v > mx) mx = v; }
-          if (mx - mn < 0.25) continue;                       /* water */
+          const lf = x > 0 ? -1 : 0, rt = x < 255 ? 1 : 0;
+          /* water: the elevation model is perfectly flat over lakes (3 by 3 neighbourhood within 0.25 m) */
+          let mn = h, mx = h, v;
+          v = el[i + up + lf]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + up]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + up + rt]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + lf]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + rt]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + dn + lf]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + dn]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + dn + rt]; if (v < mn) mn = v; if (v > mx) mx = v;
+          if (mx - mn < 0.25) continue;
           const o = i * 4, f = h <= 1600 ? 1 : (2300 - h) / 700;
           d[o] = R; d[o + 1] = G; d[o + 2] = B; d[o + 3] = Math.round(A * f);
         }
       }
       g.putImageData(img, 0, 0);
+      greenCache.set(ck, img);
+      if (greenCache.size > 160) greenCache.delete(greenCache.keys().next().value);
     },
-    repaint: function () { for (const k in this._tiles) this.paint(this._tiles[k].el); },
+    repaint: function () { for (const k in this._tiles) { const el = this._tiles[k].el; queuePaint(() => this.paint(el)); } },
   });
 
   /* Wind: streaks drift with the forecast wind of the chosen hour, blended between places by distance.
@@ -2836,44 +2887,47 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
     onAdd: function (m) {
       this._c = L.DomUtil.create('canvas', 'wind-canvas', m.getPane('wind'));
       this._ctx = this._c.getContext('2d');
-      m.on('movestart zoomstart', this._stop, this); m.on('moveend resize', this._reset, this);
+      m.on('movestart zoomstart', this._stop, this); m.on('moveend resize', this._later, this);
       this._reset();
     },
     onRemove: function (m) {
-      this._stop(); m.off('movestart zoomstart', this._stop, this); m.off('moveend resize', this._reset, this);
+      this._stop(); m.off('movestart zoomstart', this._stop, this); m.off('moveend resize', this._later, this);
       L.DomUtil.remove(this._c); this._c = null;
     },
     setField: function (fn) { this._fn = fn; if (this._map) this._reset(); },
     setActive: function (on) { if (this._active === on) return; this._active = on; if (this._map) this._reset(); },
-    _stop: function () { cancelAnimationFrame(this._raf); this._raf = 0; if (this._c) this._ctx.clearRect(0, 0, this._c.width, this._c.height); },
+    /* restart a moment after the map stops moving, so new map tiles get drawn first */
+    _later: function () { clearTimeout(this._tm); this._tm = setTimeout(() => { if (this._map) this._reset(); }, 350); },
+    _stop: function () { clearTimeout(this._tm); cancelAnimationFrame(this._raf); this._raf = 0; if (this._c) this._ctx.clearRect(0, 0, this._c.width, this._c.height); },
     _reset: function () {
       this._stop();
-      const m = this._map, size = m.getSize(), c = this._c, dpr = Math.min(2, window.devicePixelRatio || 1);
+      const m = this._map, size = m.getSize(), c = this._c, dpr = Math.min(1.25, window.devicePixelRatio || 1);
       L.DomUtil.setPosition(c, m.containerPointToLayerPoint([0, 0]));
       c.width = size.x * dpr; c.height = size.y * dpr; c.style.width = size.x + 'px'; c.style.height = size.y + 'px';
       this._ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (!this._fn || this._active === false || !size.x) return;
       const dark = SS.app && SS.app.isDark && SS.app.isDark();
       this._col = dark ? '255,255,255' : '23,36,45';
-      const S = 10, gw = Math.ceil(size.x / S) + 1, gh = Math.ceil(size.y / S) + 1, u = new Float32Array(gw * gh), v = new Float32Array(gw * gh), sp = new Float32Array(gw * gh), k = 0.04;
+      const S = 18, gw = Math.ceil(size.x / S) + 1, gh = Math.ceil(size.y / S) + 1, u = new Float32Array(gw * gh), v = new Float32Array(gw * gh), sp = new Float32Array(gw * gh), k = 0.04;
       for (let j = 0; j < gh; j++) {
         for (let i = 0; i < gw; i++) {
           const ll = m.containerPointToLatLng([i * S, j * S]), w = this._fn(ll.lat, ll.lng), idx = j * gw + i;
           if (!w) continue;
           const to = ((w.dir + 180) * Math.PI) / 180;          /* the wind blows from dir towards dir + 180 */
-          const pxf = w.speed < 0.5 ? 0 : 0.35 + w.speed * k;      /* pixels per frame: light winds still move visibly */
+          const pxf = w.speed < 0.5 ? 0 : 2 * (0.35 + w.speed * k);      /* pixels per step (30 steps a second): light winds still move visibly */
           u[idx] = Math.sin(to) * pxf; v[idx] = -Math.cos(to) * pxf; sp[idx] = w.speed;
         }
       }
       this._g = { S: S, gw: gw, gh: gh, u: u, v: v, sp: sp, W: size.x, H: size.y };
       if (reduceMotion) { this._arrows(); return; }
-      const n = Math.round(Math.min(1400, Math.max(250, (size.x * size.y) / 650)));
+      const n = Math.round(Math.min(900, Math.max(200, (size.x * size.y) / 1000)));
       this._p = [];
       for (let q = 0; q < n; q++) this._p.push(this._spawn({}));
-      const tick = () => { this._step(); this._raf = requestAnimationFrame(tick); };
+      let odd = false;
+      const tick = () => { odd = !odd; if (odd) this._step(); this._raf = requestAnimationFrame(tick); };
       this._raf = requestAnimationFrame(tick);
     },
-    _spawn: function (p) { const g = this._g; p.x = Math.random() * g.W; p.y = Math.random() * g.H; p.age = Math.floor(Math.random() * 60); p.life = 50 + Math.random() * 60; return p; },
+    _spawn: function (p) { const g = this._g; p.x = Math.random() * g.W; p.y = Math.random() * g.H; p.age = Math.floor(Math.random() * 30); p.life = 25 + Math.random() * 30; p.tx = [p.x]; p.ty = [p.y]; return p; },
     _at: function (x, y) {
       const g = this._g, fx = x / g.S, fy = y / g.S, i = Math.floor(fx), j = Math.floor(fy);
       if (i < 0 || j < 0 || i >= g.gw - 1 || j >= g.gh - 1) return null;
@@ -2881,25 +2935,29 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
       const lerp = (A) => (A[i0] * (1 - a) + A[i1] * a) * (1 - b) + (A[i2] * (1 - a) + A[i3] * a) * b;
       return [lerp(g.u), lerp(g.v), lerp(g.sp)];
     },
+    /* each streak keeps its last few positions; the canvas is cleared and the short trails drawn again, newer half darker */
     _step: function () {
-      const ctx = this._ctx, g = this._g;
-      ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = 'rgba(0,0,0,0.92)'; ctx.fillRect(0, 0, g.W, g.H);
-      ctx.globalCompositeOperation = 'source-over'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-      const bands = [[], [], []];
+      const ctx = this._ctx, g = this._g, TR = 7;
+      ctx.clearRect(0, 0, g.W, g.H);
+      ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const head = [new Path2D(), new Path2D(), new Path2D()], tail = [new Path2D(), new Path2D(), new Path2D()];
       for (let q = 0; q < this._p.length; q++) {
         const p = this._p[q], w = this._at(p.x, p.y);
         if (!w || ++p.age > p.life || w[2] < 0.5) { this._spawn(p); p.age = 0; continue; }
-        const nx = p.x + w[0], ny = p.y + w[1];
-        bands[w[2] < 15 ? 0 : w[2] < 35 ? 1 : 2].push(p.x, p.y, nx, ny);
-        p.x = nx; p.y = ny;
+        p.x += w[0]; p.y += w[1];
+        p.tx.push(p.x); p.ty.push(p.y);
+        if (p.tx.length > TR) { p.tx.shift(); p.ty.shift(); }
+        const n = p.tx.length;
+        if (n < 2) continue;
+        const b = w[2] < 15 ? 0 : w[2] < 35 ? 1 : 2, mid = Math.max(1, n >> 1);
+        const T = tail[b], H = head[b];
+        T.moveTo(p.tx[0], p.ty[0]); for (let k = 1; k <= mid; k++) T.lineTo(p.tx[k], p.ty[k]);
+        H.moveTo(p.tx[mid], p.ty[mid]); for (let k = mid + 1; k < n; k++) H.lineTo(p.tx[k], p.ty[k]);
       }
+      const al = [0.5, 0.7, 0.92];
       for (let b = 0; b < 3; b++) {
-        const arr = bands[b];
-        if (!arr.length) continue;
-        ctx.strokeStyle = 'rgba(' + this._col + ',' + [0.5, 0.7, 0.92][b] + ')';
-        ctx.beginPath();
-        for (let q = 0; q < arr.length; q += 4) { ctx.moveTo(arr[q], arr[q + 1]); ctx.lineTo(arr[q + 2], arr[q + 3]); }
-        ctx.stroke();
+        ctx.strokeStyle = 'rgba(' + this._col + ',' + (al[b] * 0.4).toFixed(2) + ')'; ctx.stroke(tail[b]);
+        ctx.strokeStyle = 'rgba(' + this._col + ',' + al[b] + ')'; ctx.stroke(head[b]);
       }
     },
     _arrows: function () {
@@ -2927,7 +2985,7 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
     handlers = h || {};
     /* Switzerland only: you cannot pan away from it or zoom out past the whole country; outside the border fades out */
     const CH = L.latLngBounds([[45.817, 5.956], [47.808, 10.492]]);
-    map = L.map('map', { center: [46.82, 8.25], zoom: 8, minZoom: 6, maxZoom: 16, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 100, zoomControl: false, attributionControl: true, maxBounds: CH.pad(0.06), maxBoundsViscosity: 1 });
+    map = L.map('map', { center: [46.82, 8.25], zoom: 8, minZoom: 6, maxZoom: 16, zoomSnap: 0.1, zoomDelta: 0.5, wheelPxPerZoomLevel: 80, wheelDebounceTime: 20, bounceAtZoomLimits: false, zoomControl: false, attributionControl: true, maxBounds: CH.pad(0.06), maxBoundsViscosity: 1 });
     const fitMin = () => { const z = map.getBoundsZoom(CH, false); if (z === z) map.setMinZoom(Math.max(5.5, z)); };
     fitMin(); map.on('resize', fitMin);
     M.leaflet = map;
@@ -2974,7 +3032,7 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
   M.setBase = function (name) {
     const b = BASES[name] || BASES.grey;
     if (base) map.removeLayer(base);
-    base = L.tileLayer(WMTS + b.id + '/default/current/3857/{z}/{x}/{y}.jpeg', { attribution: ATTR, maxNativeZoom: 18, maxZoom: 18, className: b.cls || '', bounds: [[44.9, 4.6], [48.7, 11.8]], zIndex: 2 }).addTo(map);
+    base = L.tileLayer(WMTS + b.id + '/default/current/3857/{z}/{x}/{y}.jpeg', { attribution: ATTR, keepBuffer: 3, maxNativeZoom: 18, maxZoom: 18, className: b.cls || '', bounds: [[44.9, 4.6], [48.7, 11.8]], zIndex: 2 }).addTo(map);
     const lush = name === 'color';
     [green, forest].forEach((l) => { if (!l) return; if (lush && !map.hasLayer(l)) l.addTo(map); if (!lush && map.hasLayer(l)) map.removeLayer(l); });
   };
@@ -3199,12 +3257,13 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
     if (!E.fc) { box.innerHTML = '<div class="brief-head"><div class="eyebrow">Loading forecast</div><h2>Looking for the sun…</h2><p>Fetching the forecast for ' + E.places.length + ' places and the latest MeteoSwiss measurements.</p></div>'; return; }
     const h = E.hourIndex(A.sel.atMs), prof = E.profile(A.home.lat, A.home.lon, h), est = E.atPoint(A.home.lat, A.home.lon, A.home.ele, h);
     const now = E.now(), today = T.dayStart(now) === A.sel.dayStart, live = today && !E.fc.archive && Math.abs(A.sel.atMs - now) < 5400000;
-    const when = (today ? '' : T.dayLabel(A.sel.dayStart + 43200000, now) + ' ') + T.hm(A.sel.atMs);
+    const dl = T.dayLabel(A.sel.dayStart + 43200000, now);
+    const when = T.hm(A.sel.atMs) + (today ? '' : /^(Tomorrow|Yesterday)$/.test(dl) ? ' ' + dl.toLowerCase() : ' on ' + dl);
     let head, sub;
     const under = prof.state === 'fog' && A.home.ele < prof.top;
     if (prof.state === 'fog') {
       head = 'Fog up to about ' + U.fmtAltRound(prof.top);
-      sub = 'Around <b>' + esc(A.home.name) + '</b> at ' + when + ' the low cloud ends between ' + U.fmtAltRound(prof.lo) + ' and ' + U.fmtAltRound(prof.hi) + '. ' + (under ? 'You are under it; above that line the sky is open.' : 'You are above it.');
+      sub = 'Around <b>' + esc(A.home.name) + '</b> at ' + when + ' the low cloud ends ' + (U.fmtAltRound(prof.lo) === U.fmtAltRound(prof.hi) ? 'at about ' + U.fmtAltRound(prof.lo) : 'between ' + U.fmtAltRound(prof.lo) + ' and ' + U.fmtAltRound(prof.hi)) + '. ' + (under ? 'You are under it; above that line the sky is open.' : 'You are above it.');
     } else if (prof.state === 'deck') {
       head = 'Low cloud at every height';
       sub = 'Around <b>' + esc(A.home.name) + '</b> at ' + when + ' there is no clear layer up to ' + U.fmtAltRound(prof.lo) + '. Going up will not help nearby; look further away.';
@@ -3357,10 +3416,10 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
     h += '<div class="card"><div class="hero"><span class="badge-sun" style="background:' + stateBg(o) + '">' + ic(stateIcon(o)) + '</span><div><h2>' + esc(p.n) + '</h2><div class="sub">' + U.fmtAlt(p.e) + ' · ' + KIND[p.k] + ' · ' + esc(p.c) + ' · ' + esc(p.r) + '</div></div>'
       + '<div class="now"><b>' + esc(o.why || '') + '</b> <span class="muted">at ' + (today ? '' : T.dayLabel(dayStart + 43200000, now) + ' ') + T.hm(A.sel.atMs) + (o.sun === o.sun && o.state !== 'night' ? ' · about ' + Math.round(o.sun * 60) + ' min of sun in this hour' : '') + '</span></div><div class="confline c-' + d.conf + '">' + CONF_LONG[d.conf] + (o.meas === o.meas ? ' Includes sunshine measured nearby in the last 10 minutes.' : '') + '</div></div>';
     h += '<div class="facts"><div class="fact"><small>Sun ' + (today ? 'today' : 'that day') + '</small><b>' + U.fmtSunHours(d.sunAll) + '</b></div>'
-      + '<div class="fact"><small>Sunny from</small><b>' + (sp ? T.hm(sp.a) + '–' + T.hm(sp.b) : 'not expected') + '</b></div>'
+      + '<div class="fact"><small>Sunny from</small><b>' + (sp ? T.hm(sp.a) + '–' + T.hm(sp.b) : d.sunAll >= 30 ? 'on and off' : 'not expected') + '</b></div>'
       + (leaveTxt ? '<div class="fact fact-go"><small>' + leaveTxt[0] + '</small><b>' + leaveTxt[1] + '</b></div>' : '')
       + '<div class="fact"><small>Terrain lets sun in</small><b>' + (win.first != null ? T.hm(win.first) + '–' + T.hm(win.last) : 'not at all') + '</b></div>'
-      + '<div class="fact"><small>Temperature</small><b>' + (d.tMin === d.tMin ? U.fmtTemp(d.tMin) + ' to ' + U.fmtTemp(d.tMax) : '–') + '</b></div>'
+      + '<div class="fact"><small>Temperature</small><b>' + (d.tMin === d.tMin ? (U.fmtTemp(d.tMin) === U.fmtTemp(d.tMax) ? U.fmtTemp(d.tMin) : U.fmtTemp(d.tMin) + ' to ' + U.fmtTemp(d.tMax)) : '–') + '</b></div>'
       + '<div class="fact"><small>Wind</small><b>' + (typeof o.wind === 'number' && o.wind === o.wind ? '<svg class="ic warrow" style="transform:rotate(' + Math.round(o.wdir + 180) + 'deg)" aria-hidden="true"><use href="#i-wind"/></svg>' + U.fmtWind(o.wind) + ' from ' + U.compass(o.wdir) : '–') + '</b></div>'
       + '<div class="fact"><small>Strongest gusts</small><b>' + U.fmtWind(d.gust) + '</b></div>'
       + (warm >= 2 ? '<div class="fact"><small>Warmer than ' + esc(A.home.name) + '</small><b>+' + Math.round(warm) + '°</b></div>' : '')
@@ -3458,6 +3517,63 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
   };
 
   /* ------------------------------------------------------------------ settings sheet */
+  /* ------------------------------------------------------------------ first-time intro: three short cards */
+  const INTRO_KEY = 'ss.intro.v1';
+  const INTRO = [
+    {
+      t: 'Find the sun above the fog',
+      p: 'In winter a lid of fog often sits over Zürich and the lowlands. Just above it the sky is blue. The app works out where that line is and which places rise above it.',
+      art: '<svg viewBox="0 0 320 150" aria-hidden="true"><defs><linearGradient id="ia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky-top)"/><stop offset="1" stop-color="var(--sky-low)"/></linearGradient></defs>'
+        + '<rect width="320" height="150" rx="14" fill="url(#ia)"/><circle cx="252" cy="38" r="17" fill="var(--sun)"/>'
+        + '<path d="M0 118 60 62l28 22 42-46 46 52 30-20 54 48H0z" fill="var(--ink)" opacity=".72"/>'
+        + '<path d="M0 104c26-6 40 6 66 0s40-8 66-2 42 8 66 2 42-8 66 0 32 4 56 0V136a14 14 0 0 1-14 14H14A14 14 0 0 1 0 136z" fill="var(--fogline2)"/>'
+        + '<path d="M0 104c26-6 40 6 66 0s40-8 66-2 42 8 66 2 42-8 66 0 32 4 56 0" fill="none" stroke="var(--fog)" stroke-width="2"/>'
+        + '<circle cx="130" cy="40" r="6" fill="var(--sun)" stroke="#fff" stroke-width="2"/><circle cx="60" cy="64" r="6" fill="var(--sun)" stroke="#fff" stroke-width="2"/><circle cx="210" cy="128" r="6" fill="#9aa5ae" stroke="#fff" stroke-width="2"/></svg>',
+    },
+    {
+      t: 'Follow the yellow signpost',
+      p: 'Yellow marks only one thing: the best trip from your starting point right now, with the travel time. Tap it for webcams, the hour-by-hour forecast and directions.',
+      art: '<svg viewBox="0 0 320 150" aria-hidden="true"><rect width="320" height="150" rx="14" fill="var(--surface-2)"/>'
+        + '<path d="M28 44h228l28 31-28 31H28z" fill="var(--sign)"/><text x="46" y="72" font-size="20" font-weight="800" fill="var(--sign-ink)">Rigi Kulm</text>'
+        + '<text x="46" y="92" font-size="12" fill="var(--sign-ink)" opacity=".8">1,798 m · 5 h of sun</text><text x="250" y="81" font-size="17" font-weight="700" fill="var(--sign-ink)" text-anchor="end">1 h 10</text></svg>',
+    },
+    {
+      t: 'Use the map buttons',
+      p: 'Switch the fog and the moving wind lines on or off, and open the layers for satellite images, winter trails and avalanche danger. Tap anywhere on the map for the sun at that spot.',
+      art: '<svg viewBox="0 0 320 150" aria-hidden="true"><rect width="320" height="150" rx="14" fill="#cfe3b4"/><path d="M0 92c40-12 70 8 110-4s70-30 110-14 70 10 100 0V150H0z" fill="#a9cc86"/>'
+        + '<path d="M20 120c50-30 90 10 140-20" fill="none" stroke="#ffffff" stroke-width="10" opacity=".75" stroke-linecap="round"/>'
+        + '<g fill="#17242D"><rect x="232" y="14" width="72" height="26" rx="9"/><rect x="232" y="46" width="72" height="26" rx="9"/><rect x="268" y="78" width="36" height="30" rx="9" fill="#fff"/></g>'
+        + '<text x="268" y="31" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">Fog on</text><text x="268" y="63" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">Wind on</text>'
+        + '<path d="m286 85 8 4.5-8 4.5-8-4.5zM278 97l8 4.5 8-4.5" fill="none" stroke="#17242D" stroke-width="1.8" stroke-linejoin="round"/>'
+        + '<circle cx="96" cy="60" r="16" fill="#fff" opacity=".55"/><circle cx="96" cy="60" r="7" fill="#2F6FB3"/></svg>',
+    },
+  ];
+  UI.showIntro = function (force) {
+    if (!force) { try { if (localStorage.getItem(INTRO_KEY)) return; } catch (e) { return; } }
+    let k = 0, el = document.getElementById('intro');
+    if (!el) { el = document.createElement('div'); el.id = 'intro'; el.className = 'intro'; document.body.appendChild(el); }
+    const prev = document.activeElement;
+    const done = () => { try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) { /* storage blocked */ } el.remove(); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); };
+    const onKey = (e) => { if (e.key === 'Escape') done(); else if (e.key === 'ArrowRight' && k < INTRO.length - 1) { k++; draw(); } else if (e.key === 'ArrowLeft' && k > 0) { k--; draw(); } };
+    const draw = () => {
+      const c = INTRO[k], last = k === INTRO.length - 1;
+      el.innerHTML = '<div class="intro-card" role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="intro-art">' + c.art + '</div>'
+        + '<h2 id="intro-t">' + c.t + '</h2><p>' + c.p + '</p>'
+        + '<div class="intro-dots" aria-hidden="true">' + INTRO.map((x, i) => '<i class="' + (i === k ? 'on' : '') + '"></i>').join('') + '</div>'
+        + '<div class="intro-btns"><button type="button" class="btn" data-i="skip">' + (last ? 'Back' : 'Skip') + '</button><button type="button" class="btn primary" data-i="next">' + (last ? 'Start' : 'Next') + '</button></div></div>';
+      el.querySelector('[data-i="next"]').focus();
+    };
+    el.onclick = (e) => {
+      const b = e.target.closest('[data-i]');
+      if (!b) { if (e.target === el) done(); return; }
+      const last = k === INTRO.length - 1;
+      if (b.dataset.i === 'next') { if (last) done(); else { k++; draw(); } }
+      else if (last) { k--; draw(); } else done();
+    };
+    document.addEventListener('keydown', onKey);
+    draw();
+  };
+
   UI.openSettings = function () {
     const A = SS.app, s = A.state, sh = $('#settings'), fc = E.fc;
     const kinds = [['peak', 'Summits'], ['hill', 'Viewpoints'], ['village', 'Mountain villages'], ['pass', 'Passes'], ['town', 'Towns']];
@@ -3488,7 +3604,7 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
       + '<div class="card"><h3>How it works</h3><p class="small muted" style="margin:0 0 8px">For each of ' + E.places.length + ' places the app combines three things: the low, mid and high cloud forecast; the real skyline, so it knows when mountains block the low winter sun; and the height of the fog top, read from how the low cloud changes with altitude across neighbouring places. The conversion from cloud to sunshine was calibrated on MeteoSwiss sunshine measurements.</p>'
       + '<p class="small muted" style="margin:0 0 8px">Near the top of the fog a difference of 100 m decides between grey and blue sky, and no forecast is that precise. That is why the measured sunshine and the webcams are one tap away.</p>'
       + '<p class="small muted" style="margin:0">Data: Open-Meteo (forecast, CC BY 4.0), MeteoSwiss (measurements), swisstopo (maps, place names), OpenStreetMap contributors (webcam locations), OSRM (road routing), transport.opendata.ch (timetable), Mapzen terrain tiles on AWS. Webcam images belong to their operators.</p></div>'
-      + '<div class="card"><div class="btns"><button type="button" class="btn" data-act="reset">Reset all settings</button><button type="button" class="btn" data-act="clear">Clear cached data</button></div></div></div>';
+      + '<div class="card"><div class="btns"><button type="button" class="btn" data-act="reset">Reset all settings</button><button type="button" class="btn" data-act="clear">Clear cached data</button><button type="button" class="btn" data-act="intro">Show the intro again</button></div></div></div>';
     sh.hidden = false; sh.scrollTop = 0;
   };
   UI.closeSettings = function () { $('#settings').hidden = true; };
@@ -3845,6 +3961,7 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
       else if (a === 'live') { A.state.archive = null; A.save(); UI.closeSettings(); A.loadAll(true); }
       else if (a === 'clear') { E.clearCaches(); UI.toast('Cached data cleared.'); A.loadAll(true, true); loadDrive(); }
       else if (a === 'reset') { U.drop(KEY); E.clearCaches(); location.reload(); }
+      else if (a === 'intro') { UI.closeSettings ? UI.closeSettings() : null; UI.showIntro(true); }
     });
     st.addEventListener('input', (e) => {
       const t = e.target, s = A.state;
@@ -3936,6 +4053,7 @@ window.SS_FOGSTATS = {"days":230,"from":2015,"to":2025,"p":{"zurich":13,"wintert
     loadDrive();
     setInterval(tick, 5 * 60000);
     A.readLink();
+    if (!/[#&]p=/.test(location.hash)) setTimeout(() => UI.showIntro(false), 600);
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(SS.native && SS.native.is)) navigator.serviceWorker.register('sw.js').catch(() => {});
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', A.boot); else A.boot();

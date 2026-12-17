@@ -43,12 +43,25 @@
 
   const tileLat = (yn) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * yn))) * 180) / Math.PI;
 
+  /* Canvas tiles are painted a few at a time, within a small time budget per frame, so zooming and panning stay
+     smooth while new tiles come in. */
+  const paintQ = [];
+  let paintRaf = 0;
+  function queuePaint(job) { paintQ.push(job); if (!paintRaf) paintRaf = requestAnimationFrame(runPaint); }
+  function runPaint() {
+    paintRaf = 0;
+    const t0 = performance.now();
+    while (paintQ.length && performance.now() - t0 < 7) { const j = paintQ.shift(); try { j(); } catch (e) { /* a tile that failed stays empty */ } }
+    if (paintQ.length) paintRaf = requestAnimationFrame(runPaint);
+  }
+  const greenCache = new Map();
+
   const FogLayer = L.GridLayer.extend({
     options: { minZoom: 7, maxNativeZoom: 11, tileSize: 256, pane: 'fog', updateWhenZooming: false, keepBuffer: 1, bounds: [[44.9, 4.6], [48.7, 11.8]], attribution: 'Terrain: Mapzen' },
     createTile: function (coords, done) {
       const c = L.DomUtil.create('canvas', 'leaflet-tile'), self = this;
       c.width = c.height = 256; c._coords = coords;
-      loadElev(coords.z, coords.x, coords.y).then((el) => { c._elev = el; if (el) self.paint(c); done(null, c); });
+      loadElev(coords.z, coords.x, coords.y).then((el) => { c._elev = el; if (el) queuePaint(() => { self.paint(c); done(null, c); }); else done(null, c); });
       return c;
     },
     paint: function (c) {
@@ -77,7 +90,7 @@
       }
       g.putImageData(img, 0, 0);
     },
-    repaint: function () { for (const k in this._tiles) this.paint(this._tiles[k].el); },
+    repaint: function () { for (const k in this._tiles) { const el = this._tiles[k].el; queuePaint(() => this.paint(el)); } },
   });
 
   /* Green land: a light green wash, multiplied over the topographic map, on land below the treeline. It fades out
@@ -87,32 +100,43 @@
     options: { minZoom: 5, maxNativeZoom: 12, tileSize: 256, pane: 'green', updateWhenZooming: false, keepBuffer: 1, bounds: [[44.9, 4.6], [48.7, 11.8]] },
     createTile: function (coords, done) {
       const c = L.DomUtil.create('canvas', 'leaflet-tile'), self = this;
-      c.width = c.height = 256;
-      loadElev(coords.z, coords.x, coords.y).then((el) => { c._elev = el; if (el) self.paint(c); done(null, c); });
+      c.width = c.height = 256; c._key = coords.z + '/' + coords.x + '/' + coords.y;
+      loadElev(coords.z, coords.x, coords.y).then((el) => { c._elev = el; if (el) queuePaint(() => { self.paint(c); done(null, c); }); else done(null, c); });
       return c;
     },
     paint: function (c) {
       const el = c._elev, g = c.getContext('2d');
       if (!el) return;
-      const dark = SS.app && SS.app.isDark && SS.app.isDark();
+      const dark = SS.app && SS.app.isDark && SS.app.isDark(), ck = c._key + (dark ? 'd' : 'l'), hit = greenCache.get(ck);
+      if (hit) { g.putImageData(hit, 0, 0); return; }
       const R = dark ? 176 : 196, G = dark ? 214 : 226, B = dark ? 150 : 158, A = dark ? 205 : 235;
       const img = g.createImageData(256, 256), d = img.data;
       for (let y = 0, i = 0; y < 256; y++) {
-        const y0 = y > 0 ? -256 : 0, y1 = y < 255 ? 256 : 0;
+        const up = y > 0 ? -256 : 0, dn = y < 255 ? 256 : 0;
         for (let x = 0; x < 256; x++, i++) {
           const h = el[i];
           if (h > 2300) continue;
-          const x0 = x > 0 ? -1 : 0, x1 = x < 255 ? 1 : 0;
-          let mn = h, mx = h;
-          for (const dy of [y0, 0, y1]) for (const dx of [x0, 0, x1]) { const v = el[i + dy + dx]; if (v < mn) mn = v; else if (v > mx) mx = v; }
-          if (mx - mn < 0.25) continue;                       /* water */
+          const lf = x > 0 ? -1 : 0, rt = x < 255 ? 1 : 0;
+          /* water: the elevation model is perfectly flat over lakes (3 by 3 neighbourhood within 0.25 m) */
+          let mn = h, mx = h, v;
+          v = el[i + up + lf]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + up]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + up + rt]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + lf]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + rt]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + dn + lf]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + dn]; if (v < mn) mn = v; if (v > mx) mx = v;
+          v = el[i + dn + rt]; if (v < mn) mn = v; if (v > mx) mx = v;
+          if (mx - mn < 0.25) continue;
           const o = i * 4, f = h <= 1600 ? 1 : (2300 - h) / 700;
           d[o] = R; d[o + 1] = G; d[o + 2] = B; d[o + 3] = Math.round(A * f);
         }
       }
       g.putImageData(img, 0, 0);
+      greenCache.set(ck, img);
+      if (greenCache.size > 160) greenCache.delete(greenCache.keys().next().value);
     },
-    repaint: function () { for (const k in this._tiles) this.paint(this._tiles[k].el); },
+    repaint: function () { for (const k in this._tiles) { const el = this._tiles[k].el; queuePaint(() => this.paint(el)); } },
   });
 
   /* Wind: streaks drift with the forecast wind of the chosen hour, blended between places by distance.
@@ -122,44 +146,47 @@
     onAdd: function (m) {
       this._c = L.DomUtil.create('canvas', 'wind-canvas', m.getPane('wind'));
       this._ctx = this._c.getContext('2d');
-      m.on('movestart zoomstart', this._stop, this); m.on('moveend resize', this._reset, this);
+      m.on('movestart zoomstart', this._stop, this); m.on('moveend resize', this._later, this);
       this._reset();
     },
     onRemove: function (m) {
-      this._stop(); m.off('movestart zoomstart', this._stop, this); m.off('moveend resize', this._reset, this);
+      this._stop(); m.off('movestart zoomstart', this._stop, this); m.off('moveend resize', this._later, this);
       L.DomUtil.remove(this._c); this._c = null;
     },
     setField: function (fn) { this._fn = fn; if (this._map) this._reset(); },
     setActive: function (on) { if (this._active === on) return; this._active = on; if (this._map) this._reset(); },
-    _stop: function () { cancelAnimationFrame(this._raf); this._raf = 0; if (this._c) this._ctx.clearRect(0, 0, this._c.width, this._c.height); },
+    /* restart a moment after the map stops moving, so new map tiles get drawn first */
+    _later: function () { clearTimeout(this._tm); this._tm = setTimeout(() => { if (this._map) this._reset(); }, 350); },
+    _stop: function () { clearTimeout(this._tm); cancelAnimationFrame(this._raf); this._raf = 0; if (this._c) this._ctx.clearRect(0, 0, this._c.width, this._c.height); },
     _reset: function () {
       this._stop();
-      const m = this._map, size = m.getSize(), c = this._c, dpr = Math.min(2, window.devicePixelRatio || 1);
+      const m = this._map, size = m.getSize(), c = this._c, dpr = Math.min(1.25, window.devicePixelRatio || 1);
       L.DomUtil.setPosition(c, m.containerPointToLayerPoint([0, 0]));
       c.width = size.x * dpr; c.height = size.y * dpr; c.style.width = size.x + 'px'; c.style.height = size.y + 'px';
       this._ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (!this._fn || this._active === false || !size.x) return;
       const dark = SS.app && SS.app.isDark && SS.app.isDark();
       this._col = dark ? '255,255,255' : '23,36,45';
-      const S = 10, gw = Math.ceil(size.x / S) + 1, gh = Math.ceil(size.y / S) + 1, u = new Float32Array(gw * gh), v = new Float32Array(gw * gh), sp = new Float32Array(gw * gh), k = 0.04;
+      const S = 18, gw = Math.ceil(size.x / S) + 1, gh = Math.ceil(size.y / S) + 1, u = new Float32Array(gw * gh), v = new Float32Array(gw * gh), sp = new Float32Array(gw * gh), k = 0.04;
       for (let j = 0; j < gh; j++) {
         for (let i = 0; i < gw; i++) {
           const ll = m.containerPointToLatLng([i * S, j * S]), w = this._fn(ll.lat, ll.lng), idx = j * gw + i;
           if (!w) continue;
           const to = ((w.dir + 180) * Math.PI) / 180;          /* the wind blows from dir towards dir + 180 */
-          const pxf = w.speed < 0.5 ? 0 : 0.35 + w.speed * k;      /* pixels per frame: light winds still move visibly */
+          const pxf = w.speed < 0.5 ? 0 : 2 * (0.35 + w.speed * k);      /* pixels per step (30 steps a second): light winds still move visibly */
           u[idx] = Math.sin(to) * pxf; v[idx] = -Math.cos(to) * pxf; sp[idx] = w.speed;
         }
       }
       this._g = { S: S, gw: gw, gh: gh, u: u, v: v, sp: sp, W: size.x, H: size.y };
       if (reduceMotion) { this._arrows(); return; }
-      const n = Math.round(Math.min(1400, Math.max(250, (size.x * size.y) / 650)));
+      const n = Math.round(Math.min(900, Math.max(200, (size.x * size.y) / 1000)));
       this._p = [];
       for (let q = 0; q < n; q++) this._p.push(this._spawn({}));
-      const tick = () => { this._step(); this._raf = requestAnimationFrame(tick); };
+      let odd = false;
+      const tick = () => { odd = !odd; if (odd) this._step(); this._raf = requestAnimationFrame(tick); };
       this._raf = requestAnimationFrame(tick);
     },
-    _spawn: function (p) { const g = this._g; p.x = Math.random() * g.W; p.y = Math.random() * g.H; p.age = Math.floor(Math.random() * 60); p.life = 50 + Math.random() * 60; return p; },
+    _spawn: function (p) { const g = this._g; p.x = Math.random() * g.W; p.y = Math.random() * g.H; p.age = Math.floor(Math.random() * 30); p.life = 25 + Math.random() * 30; p.tx = [p.x]; p.ty = [p.y]; return p; },
     _at: function (x, y) {
       const g = this._g, fx = x / g.S, fy = y / g.S, i = Math.floor(fx), j = Math.floor(fy);
       if (i < 0 || j < 0 || i >= g.gw - 1 || j >= g.gh - 1) return null;
@@ -167,25 +194,29 @@
       const lerp = (A) => (A[i0] * (1 - a) + A[i1] * a) * (1 - b) + (A[i2] * (1 - a) + A[i3] * a) * b;
       return [lerp(g.u), lerp(g.v), lerp(g.sp)];
     },
+    /* each streak keeps its last few positions; the canvas is cleared and the short trails drawn again, newer half darker */
     _step: function () {
-      const ctx = this._ctx, g = this._g;
-      ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = 'rgba(0,0,0,0.92)'; ctx.fillRect(0, 0, g.W, g.H);
-      ctx.globalCompositeOperation = 'source-over'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-      const bands = [[], [], []];
+      const ctx = this._ctx, g = this._g, TR = 7;
+      ctx.clearRect(0, 0, g.W, g.H);
+      ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const head = [new Path2D(), new Path2D(), new Path2D()], tail = [new Path2D(), new Path2D(), new Path2D()];
       for (let q = 0; q < this._p.length; q++) {
         const p = this._p[q], w = this._at(p.x, p.y);
         if (!w || ++p.age > p.life || w[2] < 0.5) { this._spawn(p); p.age = 0; continue; }
-        const nx = p.x + w[0], ny = p.y + w[1];
-        bands[w[2] < 15 ? 0 : w[2] < 35 ? 1 : 2].push(p.x, p.y, nx, ny);
-        p.x = nx; p.y = ny;
+        p.x += w[0]; p.y += w[1];
+        p.tx.push(p.x); p.ty.push(p.y);
+        if (p.tx.length > TR) { p.tx.shift(); p.ty.shift(); }
+        const n = p.tx.length;
+        if (n < 2) continue;
+        const b = w[2] < 15 ? 0 : w[2] < 35 ? 1 : 2, mid = Math.max(1, n >> 1);
+        const T = tail[b], H = head[b];
+        T.moveTo(p.tx[0], p.ty[0]); for (let k = 1; k <= mid; k++) T.lineTo(p.tx[k], p.ty[k]);
+        H.moveTo(p.tx[mid], p.ty[mid]); for (let k = mid + 1; k < n; k++) H.lineTo(p.tx[k], p.ty[k]);
       }
+      const al = [0.5, 0.7, 0.92];
       for (let b = 0; b < 3; b++) {
-        const arr = bands[b];
-        if (!arr.length) continue;
-        ctx.strokeStyle = 'rgba(' + this._col + ',' + [0.5, 0.7, 0.92][b] + ')';
-        ctx.beginPath();
-        for (let q = 0; q < arr.length; q += 4) { ctx.moveTo(arr[q], arr[q + 1]); ctx.lineTo(arr[q + 2], arr[q + 3]); }
-        ctx.stroke();
+        ctx.strokeStyle = 'rgba(' + this._col + ',' + (al[b] * 0.4).toFixed(2) + ')'; ctx.stroke(tail[b]);
+        ctx.strokeStyle = 'rgba(' + this._col + ',' + al[b] + ')'; ctx.stroke(head[b]);
       }
     },
     _arrows: function () {
@@ -213,7 +244,7 @@
     handlers = h || {};
     /* Switzerland only: you cannot pan away from it or zoom out past the whole country; outside the border fades out */
     const CH = L.latLngBounds([[45.817, 5.956], [47.808, 10.492]]);
-    map = L.map('map', { center: [46.82, 8.25], zoom: 8, minZoom: 6, maxZoom: 16, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 100, zoomControl: false, attributionControl: true, maxBounds: CH.pad(0.06), maxBoundsViscosity: 1 });
+    map = L.map('map', { center: [46.82, 8.25], zoom: 8, minZoom: 6, maxZoom: 16, zoomSnap: 0.1, zoomDelta: 0.5, wheelPxPerZoomLevel: 80, wheelDebounceTime: 20, bounceAtZoomLimits: false, zoomControl: false, attributionControl: true, maxBounds: CH.pad(0.06), maxBoundsViscosity: 1 });
     const fitMin = () => { const z = map.getBoundsZoom(CH, false); if (z === z) map.setMinZoom(Math.max(5.5, z)); };
     fitMin(); map.on('resize', fitMin);
     M.leaflet = map;
@@ -260,7 +291,7 @@
   M.setBase = function (name) {
     const b = BASES[name] || BASES.grey;
     if (base) map.removeLayer(base);
-    base = L.tileLayer(WMTS + b.id + '/default/current/3857/{z}/{x}/{y}.jpeg', { attribution: ATTR, maxNativeZoom: 18, maxZoom: 18, className: b.cls || '', bounds: [[44.9, 4.6], [48.7, 11.8]], zIndex: 2 }).addTo(map);
+    base = L.tileLayer(WMTS + b.id + '/default/current/3857/{z}/{x}/{y}.jpeg', { attribution: ATTR, keepBuffer: 3, maxNativeZoom: 18, maxZoom: 18, className: b.cls || '', bounds: [[44.9, 4.6], [48.7, 11.8]], zIndex: 2 }).addTo(map);
     const lush = name === 'color';
     [green, forest].forEach((l) => { if (!l) return; if (lush && !map.hasLayer(l)) l.addTo(map); if (!lush && map.hasLayer(l)) map.removeLayer(l); });
   };

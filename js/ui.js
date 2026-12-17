@@ -129,12 +129,13 @@
     if (!E.fc) { box.innerHTML = '<div class="brief-head"><div class="eyebrow">Loading forecast</div><h2>Looking for the sun…</h2><p>Fetching the forecast for ' + E.places.length + ' places and the latest MeteoSwiss measurements.</p></div>'; return; }
     const h = E.hourIndex(A.sel.atMs), prof = E.profile(A.home.lat, A.home.lon, h), est = E.atPoint(A.home.lat, A.home.lon, A.home.ele, h);
     const now = E.now(), today = T.dayStart(now) === A.sel.dayStart, live = today && !E.fc.archive && Math.abs(A.sel.atMs - now) < 5400000;
-    const when = (today ? '' : T.dayLabel(A.sel.dayStart + 43200000, now) + ' ') + T.hm(A.sel.atMs);
+    const dl = T.dayLabel(A.sel.dayStart + 43200000, now);
+    const when = T.hm(A.sel.atMs) + (today ? '' : /^(Tomorrow|Yesterday)$/.test(dl) ? ' ' + dl.toLowerCase() : ' on ' + dl);
     let head, sub;
     const under = prof.state === 'fog' && A.home.ele < prof.top;
     if (prof.state === 'fog') {
       head = 'Fog up to about ' + U.fmtAltRound(prof.top);
-      sub = 'Around <b>' + esc(A.home.name) + '</b> at ' + when + ' the low cloud ends between ' + U.fmtAltRound(prof.lo) + ' and ' + U.fmtAltRound(prof.hi) + '. ' + (under ? 'You are under it; above that line the sky is open.' : 'You are above it.');
+      sub = 'Around <b>' + esc(A.home.name) + '</b> at ' + when + ' the low cloud ends ' + (U.fmtAltRound(prof.lo) === U.fmtAltRound(prof.hi) ? 'at about ' + U.fmtAltRound(prof.lo) : 'between ' + U.fmtAltRound(prof.lo) + ' and ' + U.fmtAltRound(prof.hi)) + '. ' + (under ? 'You are under it; above that line the sky is open.' : 'You are above it.');
     } else if (prof.state === 'deck') {
       head = 'Low cloud at every height';
       sub = 'Around <b>' + esc(A.home.name) + '</b> at ' + when + ' there is no clear layer up to ' + U.fmtAltRound(prof.lo) + '. Going up will not help nearby; look further away.';
@@ -287,10 +288,10 @@
     h += '<div class="card"><div class="hero"><span class="badge-sun" style="background:' + stateBg(o) + '">' + ic(stateIcon(o)) + '</span><div><h2>' + esc(p.n) + '</h2><div class="sub">' + U.fmtAlt(p.e) + ' · ' + KIND[p.k] + ' · ' + esc(p.c) + ' · ' + esc(p.r) + '</div></div>'
       + '<div class="now"><b>' + esc(o.why || '') + '</b> <span class="muted">at ' + (today ? '' : T.dayLabel(dayStart + 43200000, now) + ' ') + T.hm(A.sel.atMs) + (o.sun === o.sun && o.state !== 'night' ? ' · about ' + Math.round(o.sun * 60) + ' min of sun in this hour' : '') + '</span></div><div class="confline c-' + d.conf + '">' + CONF_LONG[d.conf] + (o.meas === o.meas ? ' Includes sunshine measured nearby in the last 10 minutes.' : '') + '</div></div>';
     h += '<div class="facts"><div class="fact"><small>Sun ' + (today ? 'today' : 'that day') + '</small><b>' + U.fmtSunHours(d.sunAll) + '</b></div>'
-      + '<div class="fact"><small>Sunny from</small><b>' + (sp ? T.hm(sp.a) + '–' + T.hm(sp.b) : 'not expected') + '</b></div>'
+      + '<div class="fact"><small>Sunny from</small><b>' + (sp ? T.hm(sp.a) + '–' + T.hm(sp.b) : d.sunAll >= 30 ? 'on and off' : 'not expected') + '</b></div>'
       + (leaveTxt ? '<div class="fact fact-go"><small>' + leaveTxt[0] + '</small><b>' + leaveTxt[1] + '</b></div>' : '')
       + '<div class="fact"><small>Terrain lets sun in</small><b>' + (win.first != null ? T.hm(win.first) + '–' + T.hm(win.last) : 'not at all') + '</b></div>'
-      + '<div class="fact"><small>Temperature</small><b>' + (d.tMin === d.tMin ? U.fmtTemp(d.tMin) + ' to ' + U.fmtTemp(d.tMax) : '–') + '</b></div>'
+      + '<div class="fact"><small>Temperature</small><b>' + (d.tMin === d.tMin ? (U.fmtTemp(d.tMin) === U.fmtTemp(d.tMax) ? U.fmtTemp(d.tMin) : U.fmtTemp(d.tMin) + ' to ' + U.fmtTemp(d.tMax)) : '–') + '</b></div>'
       + '<div class="fact"><small>Wind</small><b>' + (typeof o.wind === 'number' && o.wind === o.wind ? '<svg class="ic warrow" style="transform:rotate(' + Math.round(o.wdir + 180) + 'deg)" aria-hidden="true"><use href="#i-wind"/></svg>' + U.fmtWind(o.wind) + ' from ' + U.compass(o.wdir) : '–') + '</b></div>'
       + '<div class="fact"><small>Strongest gusts</small><b>' + U.fmtWind(d.gust) + '</b></div>'
       + (warm >= 2 ? '<div class="fact"><small>Warmer than ' + esc(A.home.name) + '</small><b>+' + Math.round(warm) + '°</b></div>' : '')
@@ -388,6 +389,63 @@
   };
 
   /* ------------------------------------------------------------------ settings sheet */
+  /* ------------------------------------------------------------------ first-time intro: three short cards */
+  const INTRO_KEY = 'ss.intro.v1';
+  const INTRO = [
+    {
+      t: 'Find the sun above the fog',
+      p: 'In winter a lid of fog often sits over Zürich and the lowlands. Just above it the sky is blue. The app works out where that line is and which places rise above it.',
+      art: '<svg viewBox="0 0 320 150" aria-hidden="true"><defs><linearGradient id="ia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky-top)"/><stop offset="1" stop-color="var(--sky-low)"/></linearGradient></defs>'
+        + '<rect width="320" height="150" rx="14" fill="url(#ia)"/><circle cx="252" cy="38" r="17" fill="var(--sun)"/>'
+        + '<path d="M0 118 60 62l28 22 42-46 46 52 30-20 54 48H0z" fill="var(--ink)" opacity=".72"/>'
+        + '<path d="M0 104c26-6 40 6 66 0s40-8 66-2 42 8 66 2 42-8 66 0 32 4 56 0V136a14 14 0 0 1-14 14H14A14 14 0 0 1 0 136z" fill="var(--fogline2)"/>'
+        + '<path d="M0 104c26-6 40 6 66 0s40-8 66-2 42 8 66 2 42-8 66 0 32 4 56 0" fill="none" stroke="var(--fog)" stroke-width="2"/>'
+        + '<circle cx="130" cy="40" r="6" fill="var(--sun)" stroke="#fff" stroke-width="2"/><circle cx="60" cy="64" r="6" fill="var(--sun)" stroke="#fff" stroke-width="2"/><circle cx="210" cy="128" r="6" fill="#9aa5ae" stroke="#fff" stroke-width="2"/></svg>',
+    },
+    {
+      t: 'Follow the yellow signpost',
+      p: 'Yellow marks only one thing: the best trip from your starting point right now, with the travel time. Tap it for webcams, the hour-by-hour forecast and directions.',
+      art: '<svg viewBox="0 0 320 150" aria-hidden="true"><rect width="320" height="150" rx="14" fill="var(--surface-2)"/>'
+        + '<path d="M28 44h228l28 31-28 31H28z" fill="var(--sign)"/><text x="46" y="72" font-size="20" font-weight="800" fill="var(--sign-ink)">Rigi Kulm</text>'
+        + '<text x="46" y="92" font-size="12" fill="var(--sign-ink)" opacity=".8">1,798 m · 5 h of sun</text><text x="250" y="81" font-size="17" font-weight="700" fill="var(--sign-ink)" text-anchor="end">1 h 10</text></svg>',
+    },
+    {
+      t: 'Use the map buttons',
+      p: 'Switch the fog and the moving wind lines on or off, and open the layers for satellite images, winter trails and avalanche danger. Tap anywhere on the map for the sun at that spot.',
+      art: '<svg viewBox="0 0 320 150" aria-hidden="true"><rect width="320" height="150" rx="14" fill="#cfe3b4"/><path d="M0 92c40-12 70 8 110-4s70-30 110-14 70 10 100 0V150H0z" fill="#a9cc86"/>'
+        + '<path d="M20 120c50-30 90 10 140-20" fill="none" stroke="#ffffff" stroke-width="10" opacity=".75" stroke-linecap="round"/>'
+        + '<g fill="#17242D"><rect x="232" y="14" width="72" height="26" rx="9"/><rect x="232" y="46" width="72" height="26" rx="9"/><rect x="268" y="78" width="36" height="30" rx="9" fill="#fff"/></g>'
+        + '<text x="268" y="31" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">Fog on</text><text x="268" y="63" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">Wind on</text>'
+        + '<path d="m286 85 8 4.5-8 4.5-8-4.5zM278 97l8 4.5 8-4.5" fill="none" stroke="#17242D" stroke-width="1.8" stroke-linejoin="round"/>'
+        + '<circle cx="96" cy="60" r="16" fill="#fff" opacity=".55"/><circle cx="96" cy="60" r="7" fill="#2F6FB3"/></svg>',
+    },
+  ];
+  UI.showIntro = function (force) {
+    if (!force) { try { if (localStorage.getItem(INTRO_KEY)) return; } catch (e) { return; } }
+    let k = 0, el = document.getElementById('intro');
+    if (!el) { el = document.createElement('div'); el.id = 'intro'; el.className = 'intro'; document.body.appendChild(el); }
+    const prev = document.activeElement;
+    const done = () => { try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) { /* storage blocked */ } el.remove(); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); };
+    const onKey = (e) => { if (e.key === 'Escape') done(); else if (e.key === 'ArrowRight' && k < INTRO.length - 1) { k++; draw(); } else if (e.key === 'ArrowLeft' && k > 0) { k--; draw(); } };
+    const draw = () => {
+      const c = INTRO[k], last = k === INTRO.length - 1;
+      el.innerHTML = '<div class="intro-card" role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="intro-art">' + c.art + '</div>'
+        + '<h2 id="intro-t">' + c.t + '</h2><p>' + c.p + '</p>'
+        + '<div class="intro-dots" aria-hidden="true">' + INTRO.map((x, i) => '<i class="' + (i === k ? 'on' : '') + '"></i>').join('') + '</div>'
+        + '<div class="intro-btns"><button type="button" class="btn" data-i="skip">' + (last ? 'Back' : 'Skip') + '</button><button type="button" class="btn primary" data-i="next">' + (last ? 'Start' : 'Next') + '</button></div></div>';
+      el.querySelector('[data-i="next"]').focus();
+    };
+    el.onclick = (e) => {
+      const b = e.target.closest('[data-i]');
+      if (!b) { if (e.target === el) done(); return; }
+      const last = k === INTRO.length - 1;
+      if (b.dataset.i === 'next') { if (last) done(); else { k++; draw(); } }
+      else if (last) { k--; draw(); } else done();
+    };
+    document.addEventListener('keydown', onKey);
+    draw();
+  };
+
   UI.openSettings = function () {
     const A = SS.app, s = A.state, sh = $('#settings'), fc = E.fc;
     const kinds = [['peak', 'Summits'], ['hill', 'Viewpoints'], ['village', 'Mountain villages'], ['pass', 'Passes'], ['town', 'Towns']];
@@ -418,7 +476,7 @@
       + '<div class="card"><h3>How it works</h3><p class="small muted" style="margin:0 0 8px">For each of ' + E.places.length + ' places the app combines three things: the low, mid and high cloud forecast; the real skyline, so it knows when mountains block the low winter sun; and the height of the fog top, read from how the low cloud changes with altitude across neighbouring places. The conversion from cloud to sunshine was calibrated on MeteoSwiss sunshine measurements.</p>'
       + '<p class="small muted" style="margin:0 0 8px">Near the top of the fog a difference of 100 m decides between grey and blue sky, and no forecast is that precise. That is why the measured sunshine and the webcams are one tap away.</p>'
       + '<p class="small muted" style="margin:0">Data: Open-Meteo (forecast, CC BY 4.0), MeteoSwiss (measurements), swisstopo (maps, place names), OpenStreetMap contributors (webcam locations), OSRM (road routing), transport.opendata.ch (timetable), Mapzen terrain tiles on AWS. Webcam images belong to their operators.</p></div>'
-      + '<div class="card"><div class="btns"><button type="button" class="btn" data-act="reset">Reset all settings</button><button type="button" class="btn" data-act="clear">Clear cached data</button></div></div></div>';
+      + '<div class="card"><div class="btns"><button type="button" class="btn" data-act="reset">Reset all settings</button><button type="button" class="btn" data-act="clear">Clear cached data</button><button type="button" class="btn" data-act="intro">Show the intro again</button></div></div></div>';
     sh.hidden = false; sh.scrollTop = 0;
   };
   UI.closeSettings = function () { $('#settings').hidden = true; };

@@ -339,6 +339,7 @@
       else if (a === 'live') { A.state.archive = null; A.save(); UI.closeSettings(); A.loadAll(true); }
       else if (a === 'clear') { E.clearCaches(); UI.toast('Cached data cleared.'); A.loadAll(true, true); loadDrive(); }
       else if (a === 'reset') { U.drop(KEY); E.clearCaches(); location.reload(); }
+      else if (a === 'intro') { UI.closeSettings ? UI.closeSettings() : null; UI.showIntro(true); }
     });
     st.addEventListener('input', (e) => {
       const t = e.target, s = A.state;
@@ -430,6 +431,7 @@
     loadDrive();
     setInterval(tick, 5 * 60000);
     A.readLink();
+    if (!/[#&]p=/.test(location.hash)) setTimeout(() => UI.showIntro(false), 600);
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(SS.native && SS.native.is)) navigator.serviceWorker.register('sw.js').catch(() => {});
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', A.boot); else A.boot();

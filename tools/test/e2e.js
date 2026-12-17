@@ -10,7 +10,7 @@ const base = process.env.SS_URL || 'http://localhost:8765/';
   const issues = [];
   async function open(viewport, settings, name, steps) {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: settings.__scheme || 'light', geolocation: { latitude: 47.2267, longitude: 8.8184 }, permissions: ['geolocation'] });
-    const page = await ctx.newPage();
+    await ctx.addInitScript(() => { try { localStorage.setItem("ss.intro.v1", "1"); } catch (e) {} }); const page = await ctx.newPage();
     page.on('console', (m) => { if (m.type() === 'error') issues.push(`[${name}] console: ${m.text().slice(0, 200)}`); });
     page.on('pageerror', (e) => issues.push(`[${name}] pageerror: ${e.message.slice(0, 300)}`));
     page.on('requestfailed', (r) => { const u = r.url(); if (!/tile|wmts|terrarium|fonts|roundshot|foto-webcam|cartocdn/.test(u)) issues.push(`[${name}] failed: ${u.slice(0, 110)} ${r.failure() && r.failure().errorText}`); });

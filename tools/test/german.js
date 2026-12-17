@@ -5,7 +5,7 @@ const out = process.env.SS_SHOTS || require('path').join(__dirname, '.shots');
 (async () => {
   const browser = await chromium.launch({ proxy: { server: process.env.HTTPS_PROXY || process.env.https_proxy, bypass: 'localhost,127.0.0.1' } });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-CH' });
-  const page = await ctx.newPage(); const issues = [];
+  await ctx.addInitScript(() => { try { localStorage.setItem("ss.intro.v1", "1"); } catch (e) {} }); const page = await ctx.newPage(); const issues = [];
   page.on('pageerror', (e) => issues.push('pageerror: ' + e.message.slice(0, 200)));
   page.on('console', (m) => { if (m.type() === 'error') issues.push('console: ' + m.text().slice(0, 160)); });
   await page.route(/open-meteo\.com/, (r) => { const b = fx.lookup(r.request().url()); if (b) r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: b }); else r.continue(); });

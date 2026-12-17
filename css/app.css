@@ -160,7 +160,7 @@ select { border: 1px solid var(--line); background: var(--surface); border-radiu
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
 .check { display: flex; gap: 8px; align-items: baseline; font-size: 14px; flex-wrap: wrap; }
 .check input { accent-color: var(--sun); transform: translateY(2px); }
-.check small { color: var(--muted); font-size: 12px; flex-basis: 100%; padding-left: 24px; margin-top: -2px; }
+.check small { color: var(--muted); font-size: 12px; flex-basis: 100%; padding-left: 26px; margin-top: -2px; }
 .fogctl { border-top: 1px solid var(--line); padding-top: 9px; }
 .fogslider { display: flex; gap: 10px; align-items: center; }
 .fogslider input { flex: 1; accent-color: var(--sun); min-width: 0; }
@@ -431,3 +431,26 @@ body { font-size: 15px; letter-spacing: 0; }
 [data-theme="dark"] .tag.t-eve { background: #4a2e14; color: #ffcf9e; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tag.t-eve { background: #4a2e14; color: #ffcf9e; } }
 .satnote { font-weight: 600; font-size: 12px; margin-bottom: 4px; }
+/* smoother zooming: place names are not redrawn during the zoom animation */
+.leaflet-zoom-anim .mk span { visibility: hidden; }
+.leaflet-zoom-anim .wind-canvas { visibility: hidden; }
+/* comfortable touch targets */
+.leaflet-touch .leaflet-bar a, .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; font-size: 20px; }
+.daymini { min-height: 40px; }
+.check input[type="checkbox"] { width: 18px; height: 18px; flex: none; }
+.check { min-height: 32px; }
+
+/* first-time intro */
+.intro { position: fixed; inset: 0; z-index: 3000; background: rgba(14, 22, 27, .55); display: grid; place-items: center; padding: 16px; animation: introfade .2s ease-out; }
+.intro-card { background: var(--surface); color: var(--ink); border-radius: 22px; box-shadow: var(--shadow); width: min(400px, 100%); padding: 18px 20px 16px; }
+.intro-art svg { width: 100%; height: auto; display: block; font-family: var(--f-body); }
+.intro-card h2 { font: 800 22px/1.2 var(--f-display); margin: 16px 0 6px; letter-spacing: -.01em; }
+.intro-card p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.intro-dots { display: flex; gap: 6px; justify-content: center; margin: 16px 0 12px; }
+.intro-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.intro-dots i.on { background: var(--sun); width: 20px; border-radius: 4px; }
+.intro-btns { display: flex; justify-content: space-between; gap: 10px; }
+.intro-btns .btn { min-width: 96px; justify-content: center; }
+@keyframes introfade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .intro { animation: none; } }
+.intro-art { border-radius: 14px; overflow: hidden; }

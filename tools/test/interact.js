@@ -7,7 +7,7 @@ const base = process.env.SS_URL || 'http://localhost:8765/';
 (async () => {
   const browser = await chromium.launch({ proxy: { server: process.env.HTTPS_PROXY || process.env.https_proxy, bypass: 'localhost,127.0.0.1' } });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, geolocation: { latitude: 47.2267, longitude: 8.8184, accuracy: 25 }, permissions: ['geolocation'] });
-  const page = await ctx.newPage(); const issues = [];
+  await ctx.addInitScript(() => { try { localStorage.setItem("ss.intro.v1", "1"); } catch (e) {} }); const page = await ctx.newPage(); const issues = [];
   page.on('console', (m) => { if (m.type() === 'error') issues.push('console: ' + m.text().slice(0, 220)); });
   page.on('pageerror', (e) => issues.push('pageerror: ' + e.message.slice(0, 300)));
   await page.route(/open-meteo\.com/, (route) => { const b = fx.lookup(route.request().url()); if (b) route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: b }); else route.fulfill({ status: 429, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"error":true,"reason":"Daily API request limit exceeded. Please try again tomorrow."}' }); });
