@@ -42,6 +42,8 @@
     <symbol id="i-snow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></symbol>
     <symbol id="i-share" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
     <symbol id="i-food" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 2v9m-3-9v5a3 3 0 0 0 6 0V2M7 11v11M17 2c-2 0-3 3-3 7s1 4 3 4v9"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 16.500l9 5 9-5"/></symbol>
     <symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
     <symbol id="i-warn" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.500 1.500 21h21zm-1 6.500h2v6h-2zm0 7.500h2v2h-2z"/></symbol>
@@ -64,6 +66,7 @@
     <div id="days" class="days" role="tablist"></div>
     <div class="hourbar">
       <label for="hour" class="sr">Hour of day</label>
+      <button id="btn-play" class="playbtn" type="button" aria-label="Play the day" aria-pressed="false"><svg class="ic"><use href="#i-play"/></svg></button>
       <input id="hour" type="range" min="0" max="23" step="1" value="12">
       <output id="hour-label" for="hour">12:00</output>
       <button id="btn-now" class="chip" type="button">Now</button>

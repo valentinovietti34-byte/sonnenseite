@@ -76,7 +76,7 @@
     s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + (x1 - x0) + '" height="' + (y1 - y0) + '" fill="url(#sky)" rx="8"/>';
     if (prof.state === 'fog') {
       s += '<path d="' + wave(Y(prof.top)) + '" fill="url(#fg)"/>';
-      fogLabel = '<text x="' + (x0 + 6) + '" y="' + (Y(prof.hi) - 5) + '" class="lbl">fog top ' + esc(U.fmtAltRound(prof.lo)) + ' to ' + esc(U.fmtAltRound(prof.hi)) + '</text>';
+      fogLabel = '<text x="' + (x0 + 6) + '" y="' + (Y(prof.hi) - 5) + '" class="lbl">fog top ' + (U.fmtAltRound(prof.lo) === U.fmtAltRound(prof.hi) ? esc(U.fmtAltRound(prof.lo)) : esc(U.fmtAltRound(prof.lo)) + ' to ' + esc(U.fmtAltRound(prof.hi))) + '</text>';
     } else if (prof.state === 'deck') {
       s += '<path d="' + wave(Y(Math.min(zMax, prof.lo + 150))) + '" fill="url(#fg)"/>';
     }
@@ -119,7 +119,7 @@
       const b = w.best, lab = T.dayStart(now) === w.dayStart ? 'Today' : WD[w.wd] || T.dayLabel(w.dayStart + 43200000, now);
       const home = w.homeSun === w.homeSun ? (w.homeSun >= 180 ? 'Sunny at home too' : w.homeSun >= 60 ? 'Some sun at home' : 'Grey at home') : '';
       return b
-        ? '<button type="button" class="we-day" data-day="' + w.dayStart + '" data-open="' + b.p.id + '"><span class="we-lab">' + esc(lab) + ' <small>' + esc(T.date(w.dayStart + 43200000).replace(/^\w+ /, '')) + '</small></span><b>' + esc(b.p.n) + '</b><small>' + U.fmtSunHours(b.sunMin) + ' of sun · ' + CONF[b.day.conf] + (b.travel.total === b.travel.total ? ' · ' + U.fmtDur(b.travel.total) : '') + '</small>' + (home ? '<small class="we-home">' + home + '</small>' : '') + '</button>'
+        ? '<button type="button" class="we-day" data-day="' + w.dayStart + '" data-open="' + b.p.id + '"><span class="we-lab">' + esc(lab) + ' <small>' + esc(T.date(w.dayStart + 43200000).replace(/^\w+ /, '')) + '</small></span><b>' + esc(b.p.n) + '</b><small>' + U.fmtSunHours(b.sunMin) + ' of sun · ' + CONF[b.day.conf] + (b.travel.total === b.travel.total ? ' · ' + U.fmtDur(b.travel.total) : '') + '</small>' + '</button>'
         : '<button type="button" class="we-day none" data-day="' + w.dayStart + '"><span class="we-lab">' + esc(lab) + '</span><b>No clear sunny trip</b><small>' + (home || 'Check again closer to the day') + '</small></button>';
     }).join('') + '</div></div>';
   }
@@ -131,28 +131,33 @@
     const now = E.now(), today = T.dayStart(now) === A.sel.dayStart, live = today && !E.fc.archive && Math.abs(A.sel.atMs - now) < 5400000;
     const dl = T.dayLabel(A.sel.dayStart + 43200000, now);
     const when = T.hm(A.sel.atMs) + (today ? '' : /^(Tomorrow|Yesterday)$/.test(dl) ? ' ' + dl.toLowerCase() : ' on ' + dl);
-    let head, sub;
+    let head;
+    const chips = [];
     const under = prof.state === 'fog' && A.home.ele < prof.top;
+    const range = (pr) => (U.fmtAltRound(pr.lo) === U.fmtAltRound(pr.hi) ? U.fmtAltRound(pr.lo) : U.fmtAltRound(pr.lo).replace(/ (m|ft)$/, '') + '–' + U.fmtAltRound(pr.hi));
     if (prof.state === 'fog') {
       head = 'Fog up to about ' + U.fmtAltRound(prof.top);
-      sub = 'Around <b>' + esc(A.home.name) + '</b> at ' + when + ' the low cloud ends ' + (U.fmtAltRound(prof.lo) === U.fmtAltRound(prof.hi) ? 'at about ' + U.fmtAltRound(prof.lo) : 'between ' + U.fmtAltRound(prof.lo) + ' and ' + U.fmtAltRound(prof.hi)) + '. ' + (under ? 'You are under it; above that line the sky is open.' : 'You are above it.');
+      chips.push('<span class="bchip ' + (under ? 'b-under' : 'b-above') + '">' + ic(under ? 'fog' : 'sun') + (under ? 'You are in it' : 'You are above it') + '</span>');
+      chips.push('<span class="bchip">Top ' + range(prof) + '</span>');
+      /* fog trend: compare with three hours later */
+      const h3 = h + 3, p3 = h3 < E.fc.n ? E.profile(A.home.lat, A.home.lon, h3) : null, t3 = T.hm(A.sel.atMs + 3 * 3600000);
+      if (p3 && p3.state === 'fog') {
+        const dz = p3.top - prof.top;
+        chips.push('<span class="bchip b-trend">' + (dz > 120 ? '↑ Rising to ' + U.fmtAltRound(p3.top) + ' by ' + t3 : dz < -120 ? '↓ Sinking to ' + U.fmtAltRound(p3.top) + ' by ' + t3 : '→ Steady until ' + t3) + '</span>');
+      } else if (p3 && (p3.state === 'clear' || p3.state === 'patchy')) chips.push('<span class="bchip b-trend">↗ Breaking up by ' + t3 + '</span>');
     } else if (prof.state === 'deck') {
       head = 'Low cloud at every height';
-      sub = 'Around <b>' + esc(A.home.name) + '</b> at ' + when + ' there is no clear layer up to ' + U.fmtAltRound(prof.lo) + '. Going up will not help nearby; look further away.';
+      chips.push('<span class="bchip">No gap up to ' + U.fmtAltRound(prof.lo) + '</span>', '<span class="bchip">Look further away</span>');
     } else if (prof.state === 'patchy') {
       head = 'Patchy low cloud';
-      sub = 'Around <b>' + esc(A.home.name) + '</b> at ' + when + ' the low cloud is broken. Sun and grey take turns.';
+      chips.push('<span class="bchip">Sun and grey take turns</span>');
     } else if (prof.state === 'clear') {
       head = est && est.up ? (est.sun >= 0.5 ? 'No fog. The sun is out' : 'No fog, but cloud higher up') : 'No fog tonight';
-      sub = 'Around <b>' + esc(A.home.name) + '</b> at ' + when + (est && est.up ? ' the lowlands are free of low cloud.' : ' the air is clear below the cloud line.');
-    } else { head = 'No forecast for this hour'; sub = 'Pick another hour or day.'; }
-    let measured = '';
+    } else { head = 'No forecast for this hour'; chips.push('<span class="bchip">Pick another hour</span>'); }
     if (live && E.obs) {
       const op = E.obsProfile(A.home.lat, A.home.lon), t = T.hm(op.ts || E.obs.ts);
-      if (op.state === 'fog') measured = 'Measured ' + t + ': sunshine from ' + U.fmtAlt(op.hi) + ' (' + esc(op.hiName) + '), grey up to ' + U.fmtAlt(op.lo) + ' (' + esc(op.loName) + ').';
-      else if (op.state === 'deck') measured = 'Measured ' + t + ': no sunshine at any station nearby, up to ' + U.fmtAlt(op.lo) + ' (' + esc(op.loName) + ').';
-      else if (op.state === 'clear') measured = 'Measured ' + t + ': the stations around you report sunshine.';
-      else if (op.state === 'patchy') measured = 'Measured ' + t + ': sun and cloud mixed at the low stations.';
+      const m = op.state === 'fog' ? 'sun from ' + U.fmtAlt(op.hi) : op.state === 'deck' ? 'grey up to ' + U.fmtAlt(op.lo) : op.state === 'clear' ? 'sunny' : op.state === 'patchy' ? 'mixed' : '';
+      if (m) chips.push('<span class="bchip b-meas" title="MeteoSwiss stations nearby"><span class="dot"></span>Measured ' + t + ': ' + m + '</span>');
     }
     const rows = A.ranked || [];
     const best = rows.find((r) => !r.closed && !r.liftClosed && r.day.conf !== 'unlikely' && r.sunMin >= (today ? 45 : 90));
@@ -161,14 +166,13 @@
       const tr = best.travel, lb = today ? E.leaveBy(best.day, tr.total, 60) : null;
       const leave = lb && lb.leave > now + 5 * 60000 ? ' · leave by ' + T.hm(Math.floor(lb.leave / 300000) * 300000) : '';
       const wm = E.warmerThanHome(best.p, A.home, h), warmTxt = wm >= 3 ? ' · ' + Math.round(wm) + '° warmer' : '';
-      bb = '<button type="button" class="bestbet sign" data-id="' + best.p.id + '"><span class="sign-dest"><b>' + esc(best.p.n) + '</b><small>' + U.fmtAlt(best.p.e) + ' · ' + U.fmtSunHours(best.sunMin) + ' of sun' + (today ? ' after you arrive' : '') + (best.day.fogBelowHours ? ' · above the fog' : '') + warmTxt + leave + '</small></span>' + (tr.total === tr.total ? '<span class="sign-time">' + U.fmtDur(tr.total) + '</span>' : '') + '</button>';
+      bb = '<button type="button" class="bestbet sign" data-id="' + best.p.id + '"><span class="sign-dest"><b>' + esc(best.p.n) + '</b><small>' + U.fmtAlt(best.p.e) + ' · ' + U.fmtSunHours(best.sunMin) + ' of sun' + warmTxt + leave + '</small></span>' + (tr.total === tr.total ? '<span class="sign-time">' + U.fmtDur(tr.total) + '</span>' : '') + '</button>';
     } else if (rows.length) {
-      bb = '<div class="bestbet nosun">' + ic('cloud') + '<span><b>No real sunshine within reach ' + (today ? 'for the rest of today' : 'that day') + '</b><small>Try another day, or raise the travel limit in Filters.</small></span></div>';
+      bb = '<div class="bestbet nosun">' + ic('cloud') + '<span><b>No sun within reach ' + (today ? 'today' : 'that day') + '</b><small>Try another day</small></span></div>';
     }
     const T1 = A.tomorrow;
     const tm = T1 && today ? '<button type="button" class="tomorrow" data-day="' + T1.dayStart + '">' + ic('sun') + '<span><b>Tomorrow: ' + esc(T1.p.n) + '</b><small>' + CONF[T1.conf] + ' · about ' + U.fmtSunHours(T1.sunMin) + ' of sun' + (T1.total === T1.total ? ' · ' + U.fmtDur(T1.total) + ' away' : '') + '</small></span><span class="go">Show</span></button>' : '';
-    box.innerHTML = '<div class="brief-head"><div class="eyebrow">' + (E.fc.archive ? 'Replay of ' + esc(T.dateLong(A.sel.atMs)) : live ? 'Right now' : 'Forecast') + ' · ' + esc(A.home.name) + ' ' + U.fmtAlt(A.home.ele) + '</div><h2>' + esc(head) + '</h2><p>' + sub + '</p>'
-      + (measured ? '<p class="measured"><span class="dot"></span><span>' + measured + '</span></p>' : '') + '</div>' + ladderSvg(rows, prof, A.sel.dayStart) + bb + tm + savedStrip() + weekendCard(now);
+    box.innerHTML = '<div class="brief-head"><div class="eyebrow">' + (E.fc.archive ? 'Replay of ' + esc(T.dateLong(A.sel.atMs)) : live ? 'Right now' : 'Forecast') + ' · ' + esc(A.home.name) + ' ' + U.fmtAlt(A.home.ele) + '</div><h2>' + esc(head) + '</h2>' + (chips.length ? '<div class="bchips">' + chips.join('') + '</div>' : '') + '</div>' + ladderSvg(rows, prof, A.sel.dayStart) + bb + tm + savedStrip() + weekendCard(now);
   };
 
   /* ------------------------------------------------------------------ list */
@@ -196,7 +200,7 @@
       if (today && E.obs && !E.fc.archive) { const s = E.nearestStation(p.la, p.lo, p.e, 6, 150); if (s && s.canSee && s.sun >= 7) tags.push('<span class="tag t-meas">Measured sunny nearby</span>'); }
       if (r.day.conf !== 'unlikely' && E.sunsetView(p, A.sel.dayStart)) tags.push('<span class="tag t-eve">' + ic('sun') + 'Sunset view</span>');
       if (A.state.favs[p.id]) tags.push('<span class="tag">' + ic('star') + 'Saved</span>');
-      const lead = tags.shift(), shown3 = [lead].concat(tags.filter((t) => t.indexOf('t-warn') >= 0), tags.filter((t) => t.indexOf('t-warn') < 0)).slice(0, 3);
+      const lead = tags.shift(), shown3 = [lead].concat(tags.filter((t) => t.indexOf('t-warn') >= 0), tags.filter((t) => t.indexOf('t-warn') < 0)).slice(0, 2);
       tags.length = 0; shown3.forEach((t) => tags.push(t));
       let strip = '';
       for (let k = ha; k <= hb; k++) strip += cell(r.day.hours[k], k === curH);
@@ -254,13 +258,34 @@
     return s + '</svg>';
   }
 
+  /* 24-hour sun clock: one segment per hour coloured like the hour strip, noon at the top, the thin outer arc is
+     when the terrain lets the sun in, the hand is the chosen time */
+  function sunClock(d, dayStart, atMs, win) {
+    const C = 75, R = 54, W = 15, R2 = 65, RT = 75, TAU = Math.PI * 2;
+    const ang = (hrs) => ((hrs - 12) / 24) * TAU;
+    const pt = (r, a) => (C + r * Math.sin(a)).toFixed(1) + ' ' + (C - r * Math.cos(a)).toFixed(1);
+    const arc = (r, a0, a1) => 'M' + pt(r, a0) + 'A' + r + ' ' + r + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + pt(r, a1);
+    let s = '<svg class="sunclock" viewBox="-8 -8 166 166" role="img" aria-label="Sun through the day: about ' + U.fmtSunHours(d.sunAll) + '">';
+    s += '<circle cx="' + C + '" cy="' + C + '" r="' + R + '" fill="none" stroke="var(--line)" stroke-width="' + W + '" opacity=".5"/>';
+    d.hours.forEach((o, k) => {
+      const col = o.state === 'night' ? 'var(--night)' : o.state === 'shade' ? 'var(--shade)' : o.state === 'nodata' ? '#c9d1d8' : U.sunColor(o.sun);
+      s += '<path d="' + arc(R, ang(k) + 0.012, ang(k + 1) - 0.012) + '" stroke="' + col + '" stroke-width="' + W + '" fill="none"/>';
+    });
+    if (win && win.first != null) s += '<path d="' + arc(R2, ang((win.first - dayStart) / 3600000), ang((win.last - dayStart) / 3600000)) + '" stroke="var(--sun)" stroke-width="3" stroke-linecap="round" fill="none" opacity=".75"><title>Terrain lets the sun in ' + T.hm(win.first) + '–' + T.hm(win.last) + '</title></path>';
+    [[0, '0'], [6, '6'], [12, '12'], [18, '18']].forEach((t) => { const a = ang(t[0]); s += '<text x="' + (C + RT * Math.sin(a)).toFixed(1) + '" y="' + (C - RT * Math.cos(a) + 3.5).toFixed(1) + '" text-anchor="middle" class="tk">' + t[1] + '</text>'; });
+    const ah = ang((atMs - dayStart) / 3600000);
+    s += '<line x1="' + C + '" y1="' + C + '" x2="' + pt(R + W / 2 + 2, ah).split(' ')[0] + '" y2="' + pt(R + W / 2 + 2, ah).split(' ')[1] + '" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity=".55"/>';
+    s += '<circle cx="' + C + '" cy="' + C + '" r="' + (R - W / 2 - 3) + '" fill="var(--surface)"/>';
+    s += '<text x="' + C + '" y="' + (C + 4) + '" text-anchor="middle" class="big">' + esc(U.fmtSunHours(d.sunAll)) + '</text><text x="' + C + '" y="' + (C + 20) + '" text-anchor="middle" class="lbl">of sun</text>';
+    return s + '</svg>';
+  }
   const FOODK = { restaurant: 'Restaurant', cafe: 'Café', hut: 'Mountain hut' };
   function fillFood(p) {
     E.food(p).then((list) => {
       const box = document.getElementById('food');
       if (!box || box.dataset.id !== p.id) return;
       box.innerHTML = list.length ? '<ul class="food">' + list.map((f) => '<li><b>' + esc(f.n) + '</b><small>' + FOODK[f.k] + ' · ' + (f.d < 1 && U.units() !== 'imperial' ? Math.max(10, Math.round(f.d * 100) * 10) + ' m' : U.fmtDist(f.d)) + ' away' + (f.oh ? ' · <span class="oh">' + esc(f.oh) + '</span>' : '') + '</small>'
-        + (f.w ? '<a href="' + esc(/^https?:/.test(f.w) ? f.w : 'https://' + f.w) + '" target="_blank" rel="noopener">Website</a>' : '') + (f.ph ? '<a href="tel:' + esc(f.ph.replace(/\s/g, '')) + '">Call</a>' : '') + '</li>').join('') + '</ul><p class="muted small" style="margin:8px 0 0">From OpenStreetMap. Opening hours change in winter: call ahead.</p>'
+        + (f.w ? '<a href="' + esc(/^https?:/.test(f.w) ? f.w : 'https://' + f.w) + '" target="_blank" rel="noopener">Website</a>' : '') + (f.ph ? '<a href="tel:' + esc(f.ph.replace(/\s/g, '')) + '">Call</a>' : '') + '</li>').join('') + '</ul>'
         : '<p class="muted small">No restaurant or hut is mapped close by. Bring a snack.</p>';
     }).catch(() => { const box = document.getElementById('food'); if (box && box.dataset.id === p.id) box.innerHTML = '<p class="muted small">Could not load places to eat right now.</p>'; });
   }
@@ -284,36 +309,37 @@
     let h = '<div class="sheet-bar"><button type="button" class="iconbtn" data-act="close" aria-label="Back to the list">' + ic('back') + '</button><h2>' + esc(p.n) + '</h2>'
       + '<button type="button" class="iconbtn" data-act="share" aria-label="Share this place">' + ic('share') + '</button>'
       + '<button type="button" class="iconbtn" data-act="fav" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Remove from saved places' : 'Save this place') + '">' + ic(fav ? 'star' : 'star-o') + '</button></div><div class="sheet-body">';
-    /* hero */
-    h += '<div class="card"><div class="hero"><span class="badge-sun" style="background:' + stateBg(o) + '">' + ic(stateIcon(o)) + '</span><div><h2>' + esc(p.n) + '</h2><div class="sub">' + U.fmtAlt(p.e) + ' · ' + KIND[p.k] + ' · ' + esc(p.c) + ' · ' + esc(p.r) + '</div></div>'
-      + '<div class="now"><b>' + esc(o.why || '') + '</b> <span class="muted">at ' + (today ? '' : T.dayLabel(dayStart + 43200000, now) + ' ') + T.hm(A.sel.atMs) + (o.sun === o.sun && o.state !== 'night' ? ' · about ' + Math.round(o.sun * 60) + ' min of sun in this hour' : '') + '</span></div><div class="confline c-' + d.conf + '">' + CONF_LONG[d.conf] + (o.meas === o.meas ? ' Includes sunshine measured nearby in the last 10 minutes.' : '') + '</div></div>';
-    h += '<div class="facts"><div class="fact"><small>Sun ' + (today ? 'today' : 'that day') + '</small><b>' + U.fmtSunHours(d.sunAll) + '</b></div>'
-      + '<div class="fact"><small>Sunny from</small><b>' + (sp ? T.hm(sp.a) + '–' + T.hm(sp.b) : d.sunAll >= 30 ? 'on and off' : 'not expected') + '</b></div>'
-      + (leaveTxt ? '<div class="fact fact-go"><small>' + leaveTxt[0] + '</small><b>' + leaveTxt[1] + '</b></div>' : '')
-      + '<div class="fact"><small>Terrain lets sun in</small><b>' + (win.first != null ? T.hm(win.first) + '–' + T.hm(win.last) : 'not at all') + '</b></div>'
-      + '<div class="fact"><small>Temperature</small><b>' + (d.tMin === d.tMin ? (U.fmtTemp(d.tMin) === U.fmtTemp(d.tMax) ? U.fmtTemp(d.tMin) : U.fmtTemp(d.tMin) + ' to ' + U.fmtTemp(d.tMax)) : '–') + '</b></div>'
-      + '<div class="fact"><small>Wind</small><b>' + (typeof o.wind === 'number' && o.wind === o.wind ? '<svg class="ic warrow" style="transform:rotate(' + Math.round(o.wdir + 180) + 'deg)" aria-hidden="true"><use href="#i-wind"/></svg>' + U.fmtWind(o.wind) + ' from ' + U.compass(o.wdir) : '–') + '</b></div>'
-      + '<div class="fact"><small>Strongest gusts</small><b>' + U.fmtWind(d.gust) + '</b></div>'
-      + (warm >= 2 ? '<div class="fact"><small>Warmer than ' + esc(A.home.name) + '</small><b>+' + Math.round(warm) + '°</b></div>' : '')
-      + (ev ? '<div class="fact"><small>Evening light</small><b>' + T.hm(ev.a) + '–' + T.hm(ev.b) + '</b></div>' : '')
-      + (fs ? '<div class="fact" title="Share of ' + fs.days + ' days with fog over the Swiss Plateau, October to February ' + fs.from + '–' + fs.to + ', with at least two hours of sun, from MeteoSwiss stations at a similar height nearby"><small>Sunny on fog days</small><b>' + fs.pct + '% <span class="muted small">since ' + fs.from + '</span></b></div>' : '')
-      + (o.feels === o.feels && o.temp === o.temp && o.temp - o.feels >= 2 ? '<div class="fact"><small>Feels like</small><b>' + U.fmtTemp(o.feels) + '</b></div>' : '')
-      + (o.snow === o.snow && o.snow > 0.02 ? '<div class="fact"><small>Snow depth</small><b>' + (U.units() === 'imperial' ? Math.round(o.snow * 39.37) + ' in' : Math.round(o.snow * 100) + ' cm') + '</b></div>' : '') + '</div></div>';
-    if (closed) h += '<div class="note warn">' + ic('warn') + '<span>The lift or road to ' + esc(p.n) + ' is usually closed in winter. Check the operator before you go.</span></div>';
+    /* hero: tinted with the sky of the chosen hour, a 24-hour sun clock and the essentials */
+    const sky = o.state === 'night' ? 'night' : o.state === 'shade' ? 'shade' : o.state === 'nodata' ? 'cloud' : o.sun >= 0.4 ? 'sun' : o.leff >= 0.6 ? 'fog' : 'cloud';
+    const chips = ['<span class="chip-c c-' + d.conf + '">' + CONF[d.conf] + '</span>'];
+    if (leaveTxt) chips.push('<span class="chip-c c-go">' + ic('go') + leaveTxt[0] + ' ' + leaveTxt[1] + '</span>');
+    if (d.fogBelowHours) chips.push('<span class="chip-c">' + ic('sun') + 'Above the fog</span>');
+    if (warm >= 2) chips.push('<span class="chip-c">' + Math.round(warm) + '° warmer than ' + esc(A.home.name) + '</span>');
+    if (ev) chips.push('<span class="chip-c c-eve">Evening light ' + T.hm(ev.a) + '</span>');
+    const mini = [];
+    mini.push(['Temperature', d.tMin === d.tMin ? (U.fmtTemp(d.tMin) === U.fmtTemp(d.tMax) ? U.fmtTemp(d.tMin) : U.fmtTemp(d.tMin) + ' to ' + U.fmtTemp(d.tMax)) : '–']);
+    if (o.feels === o.feels && o.temp === o.temp && o.temp - o.feels >= 2) mini.push(['Feels like', U.fmtTemp(o.feels)]);
+    mini.push(['Wind', typeof o.wind === 'number' && o.wind === o.wind ? '<svg class="ic warrow" style="transform:rotate(' + Math.round(o.wdir + 180) + 'deg)" aria-hidden="true"><use href="#i-wind"/></svg>' + U.fmtWind(o.wind) + ' from ' + U.compass(o.wdir) : '–']);
+    if (d.gust >= 30) mini.push(['Gusts', U.fmtWind(d.gust)]);
+    if (o.snow === o.snow && o.snow > 0.02) mini.push(['Snow', U.units() === 'imperial' ? Math.round(o.snow * 39.37) + ' in' : Math.round(o.snow * 100) + ' cm']);
+    if (fs) mini.push(['On fog days', fs.pct + '% sunny']);
+    h += '<div class="card hero2 sky-' + sky + '"><div class="hero2-top"><div class="hero2-id"><h2>' + esc(p.n) + '</h2><div class="sub">' + U.fmtAlt(p.e) + ' · ' + KIND[p.k] + ' · ' + esc(p.c) + '</div></div>'
+      + '<div class="hero2-now">' + ic(stateIcon(o)) + '<span><b>' + esc(o.why || '') + '</b><small>' + T.hm(A.sel.atMs) + '</small></span></div></div>'
+      + '<div class="hero2-main">' + sunClock(d, dayStart, A.sel.atMs, win) + '<dl class="mini">' + mini.map((m) => '<div><dt>' + m[0] + '</dt><dd>' + m[1] + '</dd></div>').join('') + '</dl></div>'
+      + '<div class="chips">' + chips.join('') + '</div>' + (d.conf === 'maybe' ? '<p class="hint">' + ic('cam') + 'Close call: check the webcam.</p>' : '') + '</div>';
+    if (closed) h += '<div class="note warn">' + ic('warn') + '<span>Usually closed in winter</span></div>';
     if (E.needsLift(p) && !E.fc.archive) {
       const lf = E.liftFor(p, dayStart), dd = esc(T.date(dayStart + 43200000));
-      if (lf && lf.n === 0) h += '<div class="note warn">' + ic('warn') + '<span>The timetable shows no departures from ' + esc(p.st) + ' on ' + dd + '. The lift is probably not running, for example during its annual maintenance. Check with the operator.</span></div>';
-      else if (lf && lf.n > 0) h += '<div class="note">' + ic('cable') + '<span>Lift running: ' + lf.n + ' departures from ' + esc(p.st) + ' in the timetable on ' + dd + ', the last at <b>' + T.hm(lf.last) + '</b>.</span></div>';
-      else if (!lf) h += '<div class="note">' + ic('cable') + '<span>Checking the lift timetable…</span></div>';
+      if (lf && lf.n === 0) h += '<div class="note warn">' + ic('warn') + '<span>No lift departures on ' + dd + '</span></div>';
+      else if (lf && lf.n > 0) h += '<div class="note">' + ic('cable') + '<span>Lift running · last <b>' + T.hm(lf.last) + '</b></span></div>';
+      else if (!lf) h += '<div class="note">' + ic('cable') + '<span>Checking the lift…</span></div>';
     }
     if (E.avalMatters(p) && !E.fc.archive) {
       const av = E.avalFor(p, dayStart), lang = SS.i18n && SS.i18n.lang === 'de' ? 'de' : 'en';
       const url = lang === 'de' ? 'https://www.slf.ch/de/lawinenbulletin-und-schneesituation/' : 'https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/';
-      if (av) h += '<div class="note av' + (av.level >= 3 ? ' warn' : '') + '"><span class="avlv" style="background:' + E.AV_COLOR[av.level] + '">' + av.level + '</span><span>Avalanche danger <b>' + av.level + ' (' + E.AV_WORD[av.level].toLowerCase() + ')</b>' + (av.expected ? ' (expected)' : '') + ' at this height in ' + esc(av.region) + '. '
-        + (av.level >= 3 ? 'Off marked pistes and trails this is dangerous: stay on them unless you have avalanche training and gear. ' : 'This matters off marked pistes and trails. ')
-        + '<a href="' + url + '" target="_blank" rel="noopener">Full SLF bulletin</a></span></div>';
+      if (av) h += '<div class="note av' + (av.level >= 3 ? ' warn' : '') + '"><span class="avlv" style="background:' + E.AV_COLOR[av.level] + '">' + av.level + '</span><span>Avalanche danger <b>' + E.AV_WORD[av.level].toLowerCase() + '</b>' + (av.expected ? ' (expected)' : '') + (av.level >= 3 ? ' · stay on marked trails' : '') + ' · <a href="' + url + '" target="_blank" rel="noopener">SLF</a></span></div>';
     }
-    if (d.hours.some((x) => x.lifted && x.up > 0)) h += '<div class="note">' + ic('fog') + '<span>This spot is close to the top of the fog. The weather model places it inside the fog, but ground at this height nearby is forecast clear, so it is shown as sunny. A look at the webcam settles it.</span></div>';
+    if (d.hours.some((x) => x.lifted && x.up > 0)) h += '<div class="note">' + ic('fog') + '<span>Right at the fog top: check the webcam</span></div>';
     const tip = SS.i18n && SS.i18n.lang === 'de' && window.SS_TIPS_DE && SS_TIPS_DE[p.id] ? SS_TIPS_DE[p.id] : p.t;
     if (tip) h += '<div class="note">' + ic('pin') + '<span>' + esc(tip) + '</span></div>';
     /* hours */
@@ -331,33 +357,35 @@
     }).join('') + '</div></div>';
     /* webcams */
     const cams = E.webcamsNear(p, 6).slice(0, 6);
-    h += '<div class="card"><h3>' + ic('cam') + 'Webcams <small>' + (cams.length ? 'within 6 km' : '') + '</small></h3>';
+    h += '<div class="card"><h3>' + ic('cam') + 'Webcams</h3>';
     if (cams.length) {
       h += '<div class="cams">' + cams.map((w, k) => {
         const res = E.camResult(w), badge = res && res.ts && CAMWORD[res.state] ? '<span class="cambadge c-' + res.state + '">' + (res.state === 'blue' ? 'Blue sky' : 'Fog or cloud') + ' · ' + T.hm(res.ts) + '</span>' : '';
         const inner = '<span class="camimg">' + (w.i ? '<img src="' + esc(w.i) + '" alt="Latest image: ' + esc(w.n) + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="ph">' + ic('cam') + '</span>') + badge + '</span><b>' + esc(w.n) + '</b><small>' + U.fmtAlt(w.e) + ' · ' + U.fmtDist(w.dist) + ' away</small>';
         return w.f ? '<button type="button" class="cam" data-cam="' + k + '">' + inner + '</button>' : '<a class="cam" href="' + esc(w.u) + '" target="_blank" rel="noopener">' + inner + '</a>';
-      }).join('') + '</div>' + (cams.some((w) => w.p === 'roundshot' && w.i) ? '<p class="muted small" style="margin:8px 0 0">Labels on the pictures come from an automatic check of the latest image: <b>Blue sky</b> or <b>Fog or cloud</b>. When the check cannot tell, there is no label.</p>' : '') + '<div id="camview"></div>';
+      }).join('') + '</div>'  + '<div id="camview"></div>';
     } else h += '<p class="muted small">No webcam in the built-in directory near this place.</p>';
-    h += '<div class="btns" style="margin-top:10px"><a class="btn" href="https://www.google.com/search?q=' + encodeURIComponent('webcam ' + p.n) + '" target="_blank" rel="noopener">' + ic('ext') + 'Search more webcams</a></div></div>';
+    h += '<a class="morelink" href="https://www.google.com/search?q=' + encodeURIComponent('webcam ' + p.n) + '" target="_blank" rel="noopener">More webcams ' + ic('ext') + '</a></div>';
     /* places to eat */
-    h += '<div class="card"><h3>' + ic('food') + 'Food and huts <small>within ' + (p.k === 'town' ? '600 m' : '1.5 km') + '</small></h3><div id="food" data-id="' + p.id + '"><p class="muted small">Loading from OpenStreetMap…</p></div></div>';
+    h += '<div class="card"><h3>' + ic('food') + 'Food and huts</h3><div id="food" data-id="' + p.id + '"><p class="muted small">Loading from OpenStreetMap…</p></div></div>';
     /* getting there */
     const origin = A.home.gps ? '' : '&origin=' + A.home.lat.toFixed(5) + ',' + A.home.lon.toFixed(5);
     const lv = U.wgsToLv95(p.la, p.lo);
+    const how = p.a.length === 3 ? accessText(p, tr).replace(' + ', ' by car + ') : 'by car';
     h += '<div class="card"><h3>' + ic('go') + 'Getting there <small>from ' + esc(A.home.name) + '</small></h3>'
-      + '<p style="margin:0 0 9px"><b>' + (tr.total === tr.total ? U.fmtDur(tr.total) : '–') + '</b> ' + (tr.exact ? '' : '(estimate) ')
-      + (p.a.length === 3 ? 'in total: ' + accessText(p, tr).replace(' + ', ' by car to ' + esc(nav[2]) + ', then ') : 'by car') + (tr.km ? ' · ' + U.fmtDist(tr.km) : '') + '.</p>'
+      + '<div class="trip"><b>' + (tr.total === tr.total ? (tr.exact ? '' : '~') + U.fmtDur(tr.total) : '–') + '</b><span>' + how + (tr.km ? ' · ' + U.fmtDist(tr.km) : '') + '</span></div>'
       + '<div class="btns"><a class="btn primary" href="https://www.google.com/maps/dir/?api=1' + origin + '&destination=' + nav[0] + ',' + nav[1] + '&travelmode=driving" target="_blank" rel="noopener">' + ic('car') + 'Navigate</a>'
+      + '<button type="button" class="btn" data-act="route">' + ic('map') + 'Route</button>'
+      + (p.st ? '<button type="button" class="btn" data-act="conn">' + ic('train') + 'Trains</button>' : '') + '</div>'
+      + '<details class="more"><summary>More options</summary><div class="btns">'
       + '<a class="btn" href="https://maps.apple.com/?daddr=' + nav[0] + ',' + nav[1] + '&dirflg=d" target="_blank" rel="noopener">Apple Maps</a>'
-      + '<button type="button" class="btn" data-act="route">' + ic('map') + 'Route on map</button></div>'
-      + '<p class="muted small" style="margin:12px 0 7px">' + (p.st ? 'Public transport stop: <b style="color:var(--ink)">' + esc(p.st) + '</b>' + (p.sd > 150 ? ' (' + p.sd + ' m away)' : '') : 'No public transport stop next to this place.') + '</p>'
-      + '<div class="btns">' + (p.st ? '<button type="button" class="btn" data-act="conn">' + ic('train') + 'Next connections</button><a class="btn" href="https://www.sbb.ch/en?nach=' + encodeURIComponent(p.st) + '" target="_blank" rel="noopener">SBB timetable</a>' : '')
-      + '<a class="btn" href="https://www.google.com/maps/dir/?api=1' + origin + '&destination=' + p.la + ',' + p.lo + '&travelmode=transit" target="_blank" rel="noopener">Transit in Google Maps</a>'
-      + '<a class="btn" href="https://map.geo.admin.ch/?lang=en&topic=ech&bgLayer=ch.swisstopo.pixelkarte-farbe&E=' + lv[0] + '&N=' + lv[1] + '&zoom=7&crosshair=marker" target="_blank" rel="noopener">Hiking map</a></div><div id="conns"></div></div>';
+      + (p.st ? '<a class="btn" href="https://www.sbb.ch/en?nach=' + encodeURIComponent(p.st) + '" target="_blank" rel="noopener">SBB</a>' : '')
+      + '<a class="btn" href="https://www.google.com/maps/dir/?api=1' + origin + '&destination=' + p.la + ',' + p.lo + '&travelmode=transit" target="_blank" rel="noopener">Transit</a>'
+      + '<a class="btn" href="https://map.geo.admin.ch/?lang=en&topic=ech&bgLayer=ch.swisstopo.pixelkarte-farbe&E=' + lv[0] + '&N=' + lv[1] + '&zoom=7&crosshair=marker" target="_blank" rel="noopener">Hiking map</a></div>'
+      + (p.st ? '<p class="muted small">Stop: ' + esc(p.st) + '</p>' : '') + '</details><div id="conns"></div></div>';
     /* sun path */
     h += '<div class="card"><h3>' + ic('shade') + 'Sun and mountains <small>' + esc(T.date(dayStart + 43200000)) + '</small></h3>' + sunPathSvg(p, dayStart)
-      + '<p class="muted small" style="margin:8px 0 0">The dark shape is the skyline seen from ' + esc(p.n) + '. The sun shines here only while its path runs above it' + (win.first != null ? ': on this day from ' + T.hm(win.first) + ' to ' + T.hm(win.last) + ', ' + U.fmtDur(win.minutes) + ' at most.' : '. On this day it never clears the skyline.') + '</p></div>';
+      + '<p class="muted small" style="margin:8px 0 0">' + (win.first != null ? 'Sun clears the skyline ' + T.hm(win.first) + '–' + T.hm(win.last) : 'Sun stays behind the skyline') + '</p></div>';
     /* measured nearby */
     if (E.obs && !E.fc.archive) {
       const s = E.nearestStation(p.la, p.lo, p.e, 15, 400);

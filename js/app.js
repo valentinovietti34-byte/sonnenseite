@@ -257,6 +257,27 @@
     if (s.fogManual != null) $('#fog-top').value = s.fogManual;
     $('#fog-top-label').textContent = s.fogManual != null ? U.fmtAlt(s.fogManual) : 'automatic';
   }
+  /* play the day: step through the daylight hours so the fog sea and the sunny places move on the map */
+  let playTimer = 0;
+  function setPlayUi(on) { const b = $('#btn-play'); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Pause' : 'Play the day'); b.querySelector('use').setAttribute('href', on ? '#i-pause' : '#i-play'); }
+  function startPlay() {
+    if (!E.fc) return;
+    let first = null, last = null;
+    for (let k = 0; k < 24; k++) { const q = Sun.position(A.sel.dayStart + k * 3600000 + 1800000, A.home.lat, A.home.lon); if (q.alt > 0) { if (first == null) first = k; last = k; } }
+    if (first == null) return;
+    let k = T.hour(A.sel.atMs); if (k < first || k >= last) k = first;
+    if ($('#app').dataset.view !== 'map' && window.innerWidth < 900) setView('map');
+    setPlayUi(true);
+    const step = () => {
+      A.sel.atMs = A.sel.dayStart + k * 3600000;
+      UI.renderWhen(); paintMap();
+      if (++k > last) { playTimer = setTimeout(() => { stopPlay(); }, 900); return; }
+      playTimer = setTimeout(step, 850);
+    };
+    step();
+  }
+  function stopPlay() { if (!playTimer) return; clearTimeout(playTimer); playTimer = 0; setPlayUi(false); A.render(); }
+  A.stopPlay = stopPlay;
   function wire() {
     $('#days').addEventListener('click', (e) => {
       const b = e.target.closest('[data-day]'); if (!b) return;
@@ -265,11 +286,13 @@
     });
     let raf = 0;
     $('#hour').addEventListener('input', (e) => {
+      stopPlay();
       A.sel.atMs = A.sel.dayStart + +e.target.value * 3600000;
       $('#hour-label').textContent = T.hm(A.sel.atMs);
       cancelAnimationFrame(raf); raf = requestAnimationFrame(A.render);
     });
-    $('#btn-now').addEventListener('click', () => { if (E.fc) { pickDefaultTime(); A.render(); } });
+    $('#btn-now').addEventListener('click', () => { stopPlay(); if (E.fc) { pickDefaultTime(); A.render(); } });
+    $('#btn-play').addEventListener('click', () => (playTimer ? stopPlay() : startPlay()));
     $('#btn-home').addEventListener('click', UI.openSettings);
     $('#btn-settings').addEventListener('click', UI.openSettings);
     $('#btn-filter').addEventListener('click', UI.openSettings);
