@@ -22,6 +22,11 @@ Built for the days when high fog sits over the Mittelland and Lake Zürich while
 - **GPS:** use your position as the starting point; it is also shown on the map.
 - **Wind:** forecast wind speed and direction with gusts and a felt temperature on each place page, a gust warning in the list,
   animated wind on the map (switch on or off), and live wind at the MeteoSwiss stations.
+- **Avalanche danger:** the official SLF bulletin level for each mountain place at its height, a warning in the list from level 3,
+  and an optional map layer with the danger regions.
+- **Leave by:** the latest departure that still gives an hour of sun after the trip, on the place page and the recommended trip.
+- **Weekend planner:** the best trip for Saturday and Sunday side by side, with how the lowlands at home will fare.
+- **Hiking trails:** an optional map layer with the official Swiss hiking trails (swisstopo).
 - **Settings:** longest trip, how much closeness matters, altitude range, kinds of place, winter-closed lifts,
   saved places, weather model, units, theme, and **replay of any past day** (try 13 December 2025 for a classic fog day).
 

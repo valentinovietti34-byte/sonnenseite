@@ -103,6 +103,20 @@
     return s + '</svg>';
   }
 
+  /* Saturday and Sunday side by side: the best trip each day, and how the lowlands around home fare */
+  function weekendCard(now) {
+    const W = SS.app.weekend;
+    if (!W || !W.length) return '';
+    const WD = { Sat: 'Saturday', Sun: 'Sunday' };
+    return '<div class="weekend"><h3>' + ic('sun') + 'This weekend</h3><div class="we-days' + (W.length === 1 ? ' one' : '') + '">' + W.map((w) => {
+      const b = w.best, lab = T.dayStart(now) === w.dayStart ? 'Today' : WD[w.wd] || T.dayLabel(w.dayStart + 43200000, now);
+      const home = w.homeSun === w.homeSun ? (w.homeSun >= 180 ? 'Sunny at home too' : w.homeSun >= 60 ? 'Some sun at home' : 'Grey at home') : '';
+      return b
+        ? '<button type="button" class="we-day" data-day="' + w.dayStart + '" data-open="' + b.p.id + '"><span class="we-lab">' + esc(lab) + ' <small>' + esc(T.date(w.dayStart + 43200000).replace(/^\w+ /, '')) + '</small></span><b>' + esc(b.p.n) + '</b><small>' + U.fmtSunHours(b.sunMin) + ' of sun · ' + CONF[b.day.conf] + (b.travel.total === b.travel.total ? ' · ' + U.fmtDur(b.travel.total) : '') + '</small>' + (home ? '<small class="we-home">' + home + '</small>' : '') + '</button>'
+        : '<button type="button" class="we-day none" data-day="' + w.dayStart + '"><span class="we-lab">' + esc(lab) + '</span><b>No clear sunny trip</b><small>' + (home || 'Check again closer to the day') + '</small></button>';
+    }).join('') + '</div></div>';
+  }
+
   UI.renderBrief = function () {
     const A = SS.app, box = $('#brief');
     if (!E.fc) { box.innerHTML = '<div class="brief-head"><div class="eyebrow">Loading forecast</div><h2>Looking for the sun…</h2><p>Fetching the forecast for ' + E.places.length + ' places and the latest MeteoSwiss measurements.</p></div>'; return; }
@@ -136,15 +150,16 @@
     const best = rows.find((r) => !r.closed && !r.liftClosed && r.day.conf !== 'unlikely' && r.sunMin >= (today ? 45 : 90));
     let bb = '';
     if (best) {
-      const tr = best.travel;
-      bb = '<button type="button" class="bestbet sign" data-id="' + best.p.id + '"><span class="sign-dest"><b>' + esc(best.p.n) + '</b><small>' + U.fmtAlt(best.p.e) + ' · ' + U.fmtSunHours(best.sunMin) + ' of sun' + (today ? ' after you arrive' : '') + (best.day.fogBelowHours ? ' · above the fog' : '') + '</small></span>' + (tr.total === tr.total ? '<span class="sign-time">' + U.fmtDur(tr.total) + '</span>' : '') + '</button>';
+      const tr = best.travel, lb = today ? E.leaveBy(best.day, tr.total, 60) : null;
+      const leave = lb && lb.leave > now + 5 * 60000 ? ' · leave by ' + T.hm(Math.floor(lb.leave / 300000) * 300000) : '';
+      bb = '<button type="button" class="bestbet sign" data-id="' + best.p.id + '"><span class="sign-dest"><b>' + esc(best.p.n) + '</b><small>' + U.fmtAlt(best.p.e) + ' · ' + U.fmtSunHours(best.sunMin) + ' of sun' + (today ? ' after you arrive' : '') + (best.day.fogBelowHours ? ' · above the fog' : '') + leave + '</small></span>' + (tr.total === tr.total ? '<span class="sign-time">' + U.fmtDur(tr.total) + '</span>' : '') + '</button>';
     } else if (rows.length) {
       bb = '<div class="bestbet nosun">' + ic('cloud') + '<span><b>No real sunshine within reach ' + (today ? 'for the rest of today' : 'that day') + '</b><small>Try another day, or raise the travel limit in Filters.</small></span></div>';
     }
     const T1 = A.tomorrow;
     const tm = T1 && today ? '<button type="button" class="tomorrow" data-day="' + T1.dayStart + '">' + ic('sun') + '<span><b>Tomorrow: ' + esc(T1.p.n) + '</b><small>' + CONF[T1.conf] + ' · about ' + U.fmtSunHours(T1.sunMin) + ' of sun' + (T1.total === T1.total ? ' · ' + U.fmtDur(T1.total) + ' away' : '') + '</small></span><span class="go">Show</span></button>' : '';
     box.innerHTML = '<div class="brief-head"><div class="eyebrow">' + (E.fc.archive ? 'Replay of ' + esc(T.dateLong(A.sel.atMs)) : live ? 'Right now' : 'Forecast') + ' · ' + esc(A.home.name) + ' ' + U.fmtAlt(A.home.ele) + '</div><h2>' + esc(head) + '</h2><p>' + sub + '</p>'
-      + (measured ? '<p class="measured"><span class="dot"></span><span>' + measured + '</span></p>' : '') + '</div>' + ladderSvg(rows, prof, A.sel.dayStart) + bb + tm;
+      + (measured ? '<p class="measured"><span class="dot"></span><span>' + measured + '</span></p>' : '') + '</div>' + ladderSvg(rows, prof, A.sel.dayStart) + bb + tm + weekendCard(now);
   };
 
   /* ------------------------------------------------------------------ list */
@@ -162,6 +177,8 @@
       if (r.day.fogBelowHours) tags.push('<span class="tag t-above">' + ic('sun') + 'Above the fog</span>');
       if (p.a.length === 3) tags.push('<span class="tag">' + ic(p.a[0] === 'walk' ? 'walk' : p.a[0] === 'cable' ? 'cable' : 'train') + p.a[2] + ' min ' + ACCESS[p.a[0]] + '</span>');
       if (r.closed) tags.push('<span class="tag t-warn">' + ic('warn') + 'Usually closed in winter</span>');
+      const av = E.avalMatters(p) ? E.avalFor(p, A.sel.dayStart) : null;
+      if (av && av.level >= 3) tags.push('<span class="tag t-warn">' + ic('snow') + 'Avalanche danger ' + av.level + '</span>');
       if (r.day.gust >= 50) tags.push('<span class="tag t-warn">' + ic('gust') + 'Gusts ' + U.fmtWind(r.day.gust) + '</span>');
       if (r.liftClosed) tags.push('<span class="tag t-warn">' + ic('warn') + 'No lift departures in the timetable</span>');
       else if (r.lift && r.lift.n > 0 && r.lift.last) tags.push('<span class="tag t-meas">' + ic('cable') + 'Lift running, last ' + T.hm(r.lift.last) + '</span>');
@@ -233,14 +250,22 @@
     const dayStart = A.sel.dayStart, now = E.now(), today = T.dayStart(now) === dayStart;
     const tr = E.travel(p, dayStart), d = E.day(p.i, dayStart, null), o = E.hour(p.i, E.hourIndex(A.sel.atMs)) || { state: 'nodata' };
     const closed = E.isClosedSeason(p, dayStart), curH = T.hour(A.sel.atMs), fav = !!A.state.favs[p.id];
-    const win = d.window, nav = p.nav || [p.la, p.lo, p.n];
+    const win = d.window, nav = p.nav || [p.la, p.lo, p.n], sp = E.sunSpan(d);
+    /* when to set off: an hour of sun before it goes, after the trip there */
+    let leaveTxt = null;
+    if (today && sp && tr.total === tr.total && sp.b > now) {
+      const lb = E.leaveBy(d, tr.total, 60), arrive = now + tr.total * 60000;
+      if (lb.leave > now + 5 * 60000) leaveTxt = ['Leave by', T.hm(Math.floor(lb.leave / 300000) * 300000)];
+      else if (arrive < sp.b - 15 * 60000) leaveTxt = ['Leave now', 'for ' + U.fmtDur((sp.b - arrive) / 60000) + ' of sun'];
+    }
     let h = '<div class="sheet-bar"><button type="button" class="iconbtn" data-act="close" aria-label="Back to the list">' + ic('back') + '</button><h2>' + esc(p.n) + '</h2>'
       + '<button type="button" class="iconbtn" data-act="fav" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Remove from saved places' : 'Save this place') + '">' + ic(fav ? 'star' : 'star-o') + '</button></div><div class="sheet-body">';
     /* hero */
     h += '<div class="card"><div class="hero"><span class="badge-sun" style="background:' + stateBg(o) + '">' + ic(stateIcon(o)) + '</span><div><h2>' + esc(p.n) + '</h2><div class="sub">' + U.fmtAlt(p.e) + ' · ' + KIND[p.k] + ' · ' + esc(p.c) + ' · ' + esc(p.r) + '</div></div>'
       + '<div class="now"><b>' + esc(o.why || '') + '</b> <span class="muted">at ' + (today ? '' : T.dayLabel(dayStart + 43200000, now) + ' ') + T.hm(A.sel.atMs) + (o.sun === o.sun && o.state !== 'night' ? ' · about ' + Math.round(o.sun * 60) + ' min of sun in this hour' : '') + '</span></div><div class="confline c-' + d.conf + '">' + CONF_LONG[d.conf] + (o.meas === o.meas ? ' Includes sunshine measured nearby in the last 10 minutes.' : '') + '</div></div>';
     h += '<div class="facts"><div class="fact"><small>Sun ' + (today ? 'today' : 'that day') + '</small><b>' + U.fmtSunHours(d.sunAll) + '</b></div>'
-      + '<div class="fact"><small>Sunny from</small><b>' + (d.first != null ? T.hm(d.first) + '–' + T.hm(d.last) : 'not expected') + '</b></div>'
+      + '<div class="fact"><small>Sunny from</small><b>' + (sp ? T.hm(sp.a) + '–' + T.hm(sp.b) : 'not expected') + '</b></div>'
+      + (leaveTxt ? '<div class="fact fact-go"><small>' + leaveTxt[0] + '</small><b>' + leaveTxt[1] + '</b></div>' : '')
       + '<div class="fact"><small>Terrain lets sun in</small><b>' + (win.first != null ? T.hm(win.first) + '–' + T.hm(win.last) : 'not at all') + '</b></div>'
       + '<div class="fact"><small>Temperature</small><b>' + (d.tMin === d.tMin ? U.fmtTemp(d.tMin) + ' to ' + U.fmtTemp(d.tMax) : '–') + '</b></div>'
       + '<div class="fact"><small>Wind</small><b>' + (typeof o.wind === 'number' && o.wind === o.wind ? '<svg class="ic warrow" style="transform:rotate(' + Math.round(o.wdir + 180) + 'deg)" aria-hidden="true"><use href="#i-wind"/></svg>' + U.fmtWind(o.wind) + ' from ' + U.compass(o.wdir) : '–') + '</b></div>'
@@ -253,6 +278,13 @@
       if (lf && lf.n === 0) h += '<div class="note warn">' + ic('warn') + '<span>The timetable shows no departures from ' + esc(p.st) + ' on ' + dd + '. The lift is probably not running, for example during its annual maintenance. Check with the operator.</span></div>';
       else if (lf && lf.n > 0) h += '<div class="note">' + ic('cable') + '<span>Lift running: ' + lf.n + ' departures from ' + esc(p.st) + ' in the timetable on ' + dd + ', the last at <b>' + T.hm(lf.last) + '</b>.</span></div>';
       else if (!lf) h += '<div class="note">' + ic('cable') + '<span>Checking the lift timetable…</span></div>';
+    }
+    if (E.avalMatters(p) && !E.fc.archive) {
+      const av = E.avalFor(p, dayStart), lang = SS.i18n && SS.i18n.lang === 'de' ? 'de' : 'en';
+      const url = lang === 'de' ? 'https://www.slf.ch/de/lawinenbulletin-und-schneesituation/' : 'https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/';
+      if (av) h += '<div class="note av' + (av.level >= 3 ? ' warn' : '') + '"><span class="avlv" style="background:' + E.AV_COLOR[av.level] + '">' + av.level + '</span><span>Avalanche danger <b>' + av.level + ' (' + E.AV_WORD[av.level].toLowerCase() + ')</b>' + (av.expected ? ' (expected)' : '') + ' at this height in ' + esc(av.region) + '. '
+        + (av.level >= 3 ? 'Off marked pistes and trails this is dangerous: stay on them unless you have avalanche training and gear. ' : 'This matters off marked pistes and trails. ')
+        + '<a href="' + url + '" target="_blank" rel="noopener">Full SLF bulletin</a></span></div>';
     }
     if (d.hours.some((x) => x.lifted && x.up > 0)) h += '<div class="note">' + ic('fog') + '<span>This spot is close to the top of the fog. The weather model places it inside the fog, but ground at this height nearby is forecast clear, so it is shown as sunny. A look at the webcam settles it.</span></div>';
     if (p.t) h += '<div class="note">' + ic('pin') + '<span>' + esc(p.t) + '</span></div>';

@@ -388,3 +388,24 @@ body { font-size: 15px; letter-spacing: 0; }
 .fact .warrow { width: 14px; height: 14px; vertical-align: -2px; }
 .winds { display: grid; grid-template-columns: repeat(8, 1fr); font-size: 12px; margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .legend .lg-wind { margin-top: 3px; }
+
+/* weekend planner */
+.weekend { margin: 0 16px 16px; }
+.weekend h3 { display: flex; align-items: center; gap: 6px; font: 600 15px var(--f-display); margin: 4px 0 8px; }
+.weekend h3 .ic { color: var(--sun); width: 18px; height: 18px; }
+.we-days { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.we-day { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); min-width: 0; }
+.we-day b { font: 600 15px var(--f-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.we-day small { color: var(--muted); font-size: 12.5px; }
+.we-day .we-lab { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--sky); }
+.we-day .we-lab small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.we-day .we-home { margin-top: 2px; }
+.we-day.none b { color: var(--muted); }
+/* avalanche */
+.note.av { align-items: flex-start; }
+.avlv { flex: none; width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #222; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
+.note.av a { color: inherit; font-weight: 600; }
+.avkey { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); margin: -2px 0 8px 26px; }
+.avkey i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+.fact-go b { color: var(--sky); }
+.we-days.one { grid-template-columns: 1fr; }

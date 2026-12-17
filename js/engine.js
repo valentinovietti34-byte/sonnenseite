@@ -694,5 +694,84 @@
     return { sunMin: min, known: known };
   };
 
+  /* ------------------------------------------------------------------ sun timing and departure */
+  /* the sunny stretch of a day, sharpened to the minute where the terrain cuts it off */
+  E.sunSpan = function (d) {
+    if (d.first == null) return null;
+    const w = d.window || {};
+    const a = w.first != null && w.first > d.first && w.first < d.first + 3600000 ? w.first : d.first;
+    const b = w.last != null && w.last < d.last && w.last > d.last - 3600000 ? w.last : d.last;
+    return { a: a, b: b };
+  };
+  /* latest departure that still gives `want` minutes of sun before it ends */
+  E.leaveBy = function (d, travelMin, want) {
+    const sp = E.sunSpan(d);
+    if (!sp || !(travelMin === travelMin)) return null;
+    return { leave: sp.b - ((want || 60) + travelMin) * 60000, end: sp.b };
+  };
+
+  /* ------------------------------------------------------------------ avalanche bulletin (SLF) */
+  const AV_LEVEL = { low: 1, moderate: 2, considerable: 3, high: 4, very_high: 5 };
+  E.AV_WORD = ['', 'Low', 'Moderate', 'Considerable', 'High', 'Very high'];
+  E.AV_COLOR = ['', '#ccff66', '#ffff00', '#ff9900', '#ff0000', '#a3001b'];
+  E.aval = null;
+  function inRing(ring, x, y) {
+    let c = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  function inGeom(g, x, y) {
+    const polys = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
+    return polys.some((pl) => inRing(pl[0], x, y) && !pl.slice(1).some((hole) => inRing(hole, x, y)));
+  }
+  function levelOf(list, ele) {
+    let best = 0;
+    (list || []).forEach((d) => {
+      const v = AV_LEVEL[d.mainValue], el = d.elevation || {};
+      if (!v) return;
+      if (ele != null && +el.lowerBound === +el.lowerBound && ele < +el.lowerBound) return;
+      if (ele != null && +el.upperBound === +el.upperBound && ele > +el.upperBound) return;
+      best = Math.max(best, v);
+    });
+    return best;
+  }
+  const ymd = (ms) => { const p = T.parts(ms); return p.y + '-' + String(p.m).padStart(2, '0') + '-' + String(p.d).padStart(2, '0'); };
+  E.loadAvalanche = async function () {
+    if (E.aval && Date.now() - E.aval.fetched < 30 * 60000) return false;
+    const lang = SS.i18n && SS.i18n.lang === 'de' ? 'de' : 'en';
+    const gj = await U.getJSON('https://aws.slf.ch/api/bulletin/caaml/' + lang + '/geojson', { timeout: 30000 });
+    const regions = (gj.features || []).filter((f) => f.geometry).map((f) => {
+      const pr = f.properties || {}, r = (pr.regions || [])[0] || {};
+      let w = 180, e = -180, s = 90, n = -90;
+      const polys = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates];
+      polys.forEach((pl) => pl[0].forEach((c) => { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); }));
+      return { id: r.regionID, name: r.name || '', geom: f.geometry, bbox: [w, s, e, n], ratings: pr.dangerRatings || [], day: pr.validTime ? T.dayStart(Date.parse(pr.validTime.endTime) - 60000) : null, evo: ((pr.customData || {}).CH || {}).dangerRatingEvolution || [] };
+    });
+    const byPlace = {};
+    E.places.forEach((p) => {
+      const r = regions.find((q) => p.lo >= q.bbox[0] && p.lo <= q.bbox[2] && p.la >= q.bbox[1] && p.la <= q.bbox[3] && inGeom(q.geom, p.lo, p.la));
+      if (r) byPlace[p.id] = r;
+    });
+    E.aval = { fetched: Date.now(), regions: regions, byPlace: byPlace };
+    return true;
+  };
+  /* level for one region on a day, at a height (or the highest anywhere when ele is null) */
+  E.avalLevel = function (r, dayStart, ele) {
+    if (!r) return null;
+    if (r.day === dayStart) { const lv = levelOf(r.ratings, ele); return lv ? { level: lv, expected: false } : null; }
+    const ev = r.evo.find((x) => x.date === ymd(dayStart + 43200000));
+    if (ev) { const lv = levelOf([ev.dangerRating], ele); return lv ? { level: lv, expected: true } : null; }
+    return null;
+  };
+  E.avalMatters = (p) => p.e >= 1000 && p.k !== 'town';
+  E.avalFor = function (p, dayStart) {
+    const r = E.aval && E.aval.byPlace[p.id];
+    const a = r ? E.avalLevel(r, dayStart, p.e) : null;
+    return a ? Object.assign({ region: r.name }, a) : null;
+  };
+
   E.clearCaches = function () { U.drop(FC_KEY); U.drop('ss.drive.v1'); };
 })();

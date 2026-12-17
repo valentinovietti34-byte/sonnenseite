@@ -39,6 +39,7 @@
     <symbol id="i-go" viewBox="0 0 24 24"><path fill="currentColor" d="M21 3 3 10.500l7 2.500 2.500 7z"/></symbol>
     <symbol id="i-map" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M9 4 3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 16.500l9 5 9-5"/></symbol>
     <symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
     <symbol id="i-warn" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.500 1.500 21h21zm-1 6.500h2v6h-2zm0 7.500h2v2h-2z"/></symbol>
@@ -104,6 +105,9 @@
           <button type="button" data-base="color">Topo</button><button type="button" data-base="winter">Winter</button><button type="button" data-base="aerial">Aerial</button><button type="button" data-base="grey">Grey</button>
         </div>
         <label class="check"><input type="checkbox" id="lay-fog"> Sea of fog <small>terrain below the fog top</small></label>
+        <label class="check"><input type="checkbox" id="lay-trails"> Hiking trails <small>official yellow trails, zoom in to see them</small></label>
+        <label class="check"><input type="checkbox" id="lay-aval"> Avalanche danger <small>SLF bulletin, by region</small></label>
+        <div class="avkey" id="avkey" hidden><span><i style="background:#ccff66"></i>1 Low</span><span><i style="background:#ffff00"></i>2 Moderate</span><span><i style="background:#ff9900"></i>3 Considerable</span><span><i style="background:#ff0000"></i>4 High</span><span><i style="background:#a3001b"></i>5 Very high</span></div>
         <label class="check"><input type="checkbox" id="lay-stations"> Measured sunshine <small>MeteoSwiss stations, last 10 min</small></label>
         <label class="check"><input type="checkbox" id="lay-webcams"> Webcams</label>
         <div class="fogctl">

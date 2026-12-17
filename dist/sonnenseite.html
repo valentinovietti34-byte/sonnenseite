@@ -1074,6 +1074,27 @@ body { font-size: 15px; letter-spacing: 0; }
 .winds { display: grid; grid-template-columns: repeat(8, 1fr); font-size: 12px; margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .legend .lg-wind { margin-top: 3px; }
 
+/* weekend planner */
+.weekend { margin: 0 16px 16px; }
+.weekend h3 { display: flex; align-items: center; gap: 6px; font: 600 15px var(--f-display); margin: 4px 0 8px; }
+.weekend h3 .ic { color: var(--sun); width: 18px; height: 18px; }
+.we-days { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.we-day { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); min-width: 0; }
+.we-day b { font: 600 15px var(--f-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.we-day small { color: var(--muted); font-size: 12.5px; }
+.we-day .we-lab { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--sky); }
+.we-day .we-lab small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.we-day .we-home { margin-top: 2px; }
+.we-day.none b { color: var(--muted); }
+/* avalanche */
+.note.av { align-items: flex-start; }
+.avlv { flex: none; width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #222; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
+.note.av a { color: inherit; font-weight: 600; }
+.avkey { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); margin: -2px 0 8px 26px; }
+.avkey i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+.fact-go b { color: var(--sky); }
+.we-days.one { grid-template-columns: 1fr; }
+
 </style>
 </head>
 <body>
@@ -1102,6 +1123,7 @@ body { font-size: 15px; letter-spacing: 0; }
     <symbol id="i-go" viewBox="0 0 24 24"><path fill="currentColor" d="M21 3 3 10.500l7 2.500 2.500 7z"/></symbol>
     <symbol id="i-map" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M9 4 3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 16.500l9 5 9-5"/></symbol>
     <symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
     <symbol id="i-warn" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.500 1.500 21h21zm-1 6.500h2v6h-2zm0 7.500h2v2h-2z"/></symbol>
@@ -1167,6 +1189,9 @@ body { font-size: 15px; letter-spacing: 0; }
           <button type="button" data-base="color">Topo</button><button type="button" data-base="winter">Winter</button><button type="button" data-base="aerial">Aerial</button><button type="button" data-base="grey">Grey</button>
         </div>
         <label class="check"><input type="checkbox" id="lay-fog"> Sea of fog <small>terrain below the fog top</small></label>
+        <label class="check"><input type="checkbox" id="lay-trails"> Hiking trails <small>official yellow trails, zoom in to see them</small></label>
+        <label class="check"><input type="checkbox" id="lay-aval"> Avalanche danger <small>SLF bulletin, by region</small></label>
+        <div class="avkey" id="avkey" hidden><span><i style="background:#ccff66"></i>1 Low</span><span><i style="background:#ffff00"></i>2 Moderate</span><span><i style="background:#ff9900"></i>3 Considerable</span><span><i style="background:#ff0000"></i>4 High</span><span><i style="background:#a3001b"></i>5 Very high</span></div>
         <label class="check"><input type="checkbox" id="lay-stations"> Measured sunshine <small>MeteoSwiss stations, last 10 min</small></label>
         <label class="check"><input type="checkbox" id="lay-webcams"> Webcams</label>
         <div class="fogctl">
@@ -1231,6 +1256,9 @@ body { font-size: 15px; letter-spacing: 0; }
     'Measured sunny nearby': 'In der Nähe sonnig gemessen', 'Saved': 'Gespeichert',
     'No places match your filters. Open Filters and widen the travel time or altitude range.': 'Keine Orte passen zu deinen Filtern. Öffne die Filter und erweitere Reisezeit oder Höhenbereich.',
     /* map */
+    'This weekend': 'Dieses Wochenende', 'Saturday': 'Samstag', 'Sunday': 'Sonntag', 'No clear sunny trip': 'Kein klarer Sonnenausflug', 'Sunny at home too': 'Auch zu Hause sonnig', 'Some sun at home': 'Zu Hause etwas Sonne', 'Grey at home': 'Zu Hause grau', 'Check again closer to the day': 'Schau kurz vorher nochmals nach',
+    'Leave by': 'Losfahren bis', 'Leave now': 'Jetzt losfahren', '(expected)': '(erwartet)', 'Full SLF bulletin': 'Ganzes SLF-Lawinenbulletin', 'Avalanche danger': 'Lawinengefahr', 'Hiking trails': 'Wanderwege', 'official yellow trails, zoom in to see them': 'offizielle Wanderwege, zum Sehen hineinzoomen', 'SLF bulletin, by region': 'SLF-Bulletin, nach Region', 'Zoom in to see the hiking trails': 'Zoom hinein, um die Wanderwege zu sehen',
+    '1 Low': '1 Gering', '2 Moderate': '2 Mässig', '3 Considerable': '3 Erheblich', '4 High': '4 Gross', '5 Very high': '5 Sehr gross',
     'Light': 'Hell', 'Grey': 'Grau', 'Fog on': 'Nebel an', 'Wind on': 'Wind an', 'Wind off': 'Wind aus', 'Wind on the map': 'Wind auf der Karte', 'Wind shown on the map': 'Wind auf der Karte eingeblendet', 'Wind hidden': 'Wind ausgeblendet', 'Moving lines show the wind': 'Die bewegten Linien zeigen den Wind', 'Feels like': 'Gefühlt', 'Fog off': 'Nebel aus', 'Fog on the map': 'Nebel auf der Karte', 'Fog shown on the map': 'Nebel auf der Karte eingeblendet', 'Fog hidden': 'Nebel ausgeblendet', 'Topo': 'Topo', 'Winter': 'Winter', 'Aerial': 'Luftbild', 'Sea of fog': 'Nebelmeer', 'terrain below the fog top': 'Gelände unter der Nebelobergrenze',
     'Measured sunshine': 'Gemessene Sonne', 'MeteoSwiss stations, last 10 min': 'MeteoSchweiz-Stationen, letzte 10 Min.', 'Webcams': 'Webcams',
     'Set the fog top by hand': 'Nebelobergrenze von Hand setzen', 'automatic': 'automatisch', 'none': 'keine', 'full sun': 'volle Sonne',
@@ -1313,7 +1341,13 @@ body { font-size: 15px; letter-spacing: 0; }
     [/^Measured (\d\d:\d\d): sun and cloud mixed at the low stations\.$/, 'Gemessen $1: Sonne und Wolken gemischt an den tiefen Stationen.'],
     [/^Measured (\d\d:\d\d)$/, 'Gemessen $1'],
     [/^Travel time from (.+) →$/, 'Reisezeit ab $1 →'], [/^fog top (.+?) to (.+)$/, 'Nebelobergrenze $1 bis $2'],
-    [/^(?:(.+?) away · )?(.+?) of sun( after you arrive)?( · above the fog)?$/, (m, t, s, a, f) => (t ? t + ' entfernt · ' : '') + s + ' Sonne' + (a ? ' nach der Ankunft' : '') + (f ? ' · über dem Nebel' : '')],
+    [/^(?:(.+?) away · )?(.+?) of sun( after you arrive)?( · above the fog)?(?: · leave by (\d\d:\d\d))?$/, (m, t, s, a, f, l) => (t ? t + ' entfernt · ' : '') + s + ' Sonne' + (a ? ' nach der Ankunft' : '') + (f ? ' · über dem Nebel' : '') + (l ? ' · losfahren bis ' + l : '')],
+    [/^(.+?) of sun · (Sun likely|50\/50|Sun unlikely)( · .+)?$/, (m, s, c, t) => s + ' Sonne · ' + { 'Sun likely': 'Sonne wahrscheinlich', '50/50': '50/50', 'Sun unlikely': 'Sonne unwahrscheinlich' }[c] + (t || '')],
+    [/^Avalanche danger (\d)$/, 'Lawinengefahr $1'],
+    [/^(\d) \((low|moderate|considerable|high|very high)\)$/, (m, n, w) => n + ' (' + { low: 'gering', moderate: 'mässig', considerable: 'erheblich', high: 'gross', 'very high': 'sehr gross' }[w] + ')'],
+    [/^at this height in (.+?)\. Off marked pistes and trails this is dangerous: stay on them unless you have avalanche training and gear\.$/, 'auf dieser Höhe in $1. Abseits markierter Pisten und Wege ist das gefährlich: Bleib darauf, ausser du hast Lawinenausbildung und Ausrüstung.'],
+    [/^at this height in (.+?)\. This matters off marked pistes and trails\.$/, 'auf dieser Höhe in $1. Das betrifft das Gelände abseits markierter Pisten und Wege.'],
+    [/^for (.+) of sun$/, 'für $1 Sonne'],
     [/^Tomorrow: (.+)$/, 'Morgen: $1'],
     [/^(Sun likely|50\/50|Sun unlikely) · about (.+?) of sun(?: · (.+?) away)?$/, (m, c, s, t) => CONF[c] + ' · etwa ' + s + ' Sonne' + (t ? ' · ' + t + ' entfernt' : '')],
     [/^Where the sun is on (.+)$/, 'Wo am $1 die Sonne scheint'],
@@ -2414,6 +2448,85 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     return { sunMin: min, known: known };
   };
 
+  /* ------------------------------------------------------------------ sun timing and departure */
+  /* the sunny stretch of a day, sharpened to the minute where the terrain cuts it off */
+  E.sunSpan = function (d) {
+    if (d.first == null) return null;
+    const w = d.window || {};
+    const a = w.first != null && w.first > d.first && w.first < d.first + 3600000 ? w.first : d.first;
+    const b = w.last != null && w.last < d.last && w.last > d.last - 3600000 ? w.last : d.last;
+    return { a: a, b: b };
+  };
+  /* latest departure that still gives `want` minutes of sun before it ends */
+  E.leaveBy = function (d, travelMin, want) {
+    const sp = E.sunSpan(d);
+    if (!sp || !(travelMin === travelMin)) return null;
+    return { leave: sp.b - ((want || 60) + travelMin) * 60000, end: sp.b };
+  };
+
+  /* ------------------------------------------------------------------ avalanche bulletin (SLF) */
+  const AV_LEVEL = { low: 1, moderate: 2, considerable: 3, high: 4, very_high: 5 };
+  E.AV_WORD = ['', 'Low', 'Moderate', 'Considerable', 'High', 'Very high'];
+  E.AV_COLOR = ['', '#ccff66', '#ffff00', '#ff9900', '#ff0000', '#a3001b'];
+  E.aval = null;
+  function inRing(ring, x, y) {
+    let c = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  function inGeom(g, x, y) {
+    const polys = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
+    return polys.some((pl) => inRing(pl[0], x, y) && !pl.slice(1).some((hole) => inRing(hole, x, y)));
+  }
+  function levelOf(list, ele) {
+    let best = 0;
+    (list || []).forEach((d) => {
+      const v = AV_LEVEL[d.mainValue], el = d.elevation || {};
+      if (!v) return;
+      if (ele != null && +el.lowerBound === +el.lowerBound && ele < +el.lowerBound) return;
+      if (ele != null && +el.upperBound === +el.upperBound && ele > +el.upperBound) return;
+      best = Math.max(best, v);
+    });
+    return best;
+  }
+  const ymd = (ms) => { const p = T.parts(ms); return p.y + '-' + String(p.m).padStart(2, '0') + '-' + String(p.d).padStart(2, '0'); };
+  E.loadAvalanche = async function () {
+    if (E.aval && Date.now() - E.aval.fetched < 30 * 60000) return false;
+    const lang = SS.i18n && SS.i18n.lang === 'de' ? 'de' : 'en';
+    const gj = await U.getJSON('https://aws.slf.ch/api/bulletin/caaml/' + lang + '/geojson', { timeout: 30000 });
+    const regions = (gj.features || []).filter((f) => f.geometry).map((f) => {
+      const pr = f.properties || {}, r = (pr.regions || [])[0] || {};
+      let w = 180, e = -180, s = 90, n = -90;
+      const polys = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates];
+      polys.forEach((pl) => pl[0].forEach((c) => { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); }));
+      return { id: r.regionID, name: r.name || '', geom: f.geometry, bbox: [w, s, e, n], ratings: pr.dangerRatings || [], day: pr.validTime ? T.dayStart(Date.parse(pr.validTime.endTime) - 60000) : null, evo: ((pr.customData || {}).CH || {}).dangerRatingEvolution || [] };
+    });
+    const byPlace = {};
+    E.places.forEach((p) => {
+      const r = regions.find((q) => p.lo >= q.bbox[0] && p.lo <= q.bbox[2] && p.la >= q.bbox[1] && p.la <= q.bbox[3] && inGeom(q.geom, p.lo, p.la));
+      if (r) byPlace[p.id] = r;
+    });
+    E.aval = { fetched: Date.now(), regions: regions, byPlace: byPlace };
+    return true;
+  };
+  /* level for one region on a day, at a height (or the highest anywhere when ele is null) */
+  E.avalLevel = function (r, dayStart, ele) {
+    if (!r) return null;
+    if (r.day === dayStart) { const lv = levelOf(r.ratings, ele); return lv ? { level: lv, expected: false } : null; }
+    const ev = r.evo.find((x) => x.date === ymd(dayStart + 43200000));
+    if (ev) { const lv = levelOf([ev.dangerRating], ele); return lv ? { level: lv, expected: true } : null; }
+    return null;
+  };
+  E.avalMatters = (p) => p.e >= 1000 && p.k !== 'town';
+  E.avalFor = function (p, dayStart) {
+    const r = E.aval && E.aval.byPlace[p.id];
+    const a = r ? E.avalLevel(r, dayStart, p.e) : null;
+    return a ? Object.assign({ region: r.name }, a) : null;
+  };
+
   E.clearCaches = function () { U.drop(FC_KEY); U.drop('ss.drive.v1'); };
 })();
 
@@ -2459,7 +2572,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     return pr;
   }
   const ATTR = '&copy; <a href="https://www.swisstopo.admin.ch/" target="_blank" rel="noopener">swisstopo</a>';
-  let map, base, under, fog, green, forest, wind, gPlaces, gStations, gWebcams, homeMk, meMk, meCircle, routeLine, handlers = {};
+  let map, base, under, fog, green, forest, wind, trails, avalG, gPlaces, gStations, gWebcams, homeMk, meMk, meCircle, routeLine, handlers = {};
   const markers = {};
 
   const tileLat = (yn) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * yn))) * 180) / Math.PI;
@@ -2649,6 +2762,9 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     /* the national map has its own detailed colours close up, so the wash fades as you zoom in */
     const lushFade = () => { const z = map.getZoom(); green.setOpacity(z <= 11 ? 1 : z <= 12 ? 0.7 : z <= 13 ? 0.45 : 0.3); forest.setOpacity(z <= 12 ? 0.5 : 0.35); };
     map.on('zoomend', lushFade); lushFade();
+    ['trails', 'aval'].forEach((n, k) => { const p = map.createPane(n); p.style.zIndex = 300 - k * 20; p.style.pointerEvents = 'none'; });
+    trails = L.tileLayer(WMTS + 'ch.swisstopo.swisstlm3d-wanderwege/default/current/3857/{z}/{x}/{y}.png', { pane: 'trails', minZoom: 10, maxNativeZoom: 18, maxZoom: 18, bounds: [[45.6, 5.7], [47.95, 10.7]], attribution: 'Hiking trails © swisstopo' });
+    avalG = L.layerGroup();
     map.createPane('mask').style.zIndex = 420;
     map.getPane('mask').style.pointerEvents = 'none';
     if (window.SS_BORDER) {
@@ -2679,10 +2795,18 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     [green, forest].forEach((l) => { if (!l) return; if (lush && !map.hasLayer(l)) l.addTo(map); if (!lush && map.hasLayer(l)) map.removeLayer(l); });
   };
   M.setLayer = function (name, on) {
-    const g = name === 'fog' ? fog : name === 'wind' ? wind : name === 'stations' ? gStations : gWebcams;
+    const g = name === 'fog' ? fog : name === 'wind' ? wind : name === 'trails' ? trails : name === 'aval' ? avalG : name === 'stations' ? gStations : gWebcams;
     if (on && !map.hasLayer(g)) g.addTo(map);
     if (!on && map.hasLayer(g)) map.removeLayer(g);
     if (name === 'webcams' && on && !gWebcams._built) buildWebcams();
+  };
+  /* avalanche danger regions, coloured by the official scale. list: [{geom, level, name, expected}] */
+  M.setAvalanche = function (list) {
+    avalG.clearLayers();
+    (list || []).forEach((r) => {
+      if (!r.level) return;
+      L.geoJSON(r.geom, { pane: 'aval', interactive: false, style: { stroke: true, color: '#7a5a00', weight: 0.6, opacity: 0.5, fillColor: E.AV_COLOR[r.level], fillOpacity: r.level >= 3 ? 0.42 : 0.3 } }).addTo(avalG);
+    });
   };
   M.setWind = function (fn) { if (wind) wind.setField(fn); };
   M.setWindActive = function (on) { if (wind) wind.setActive(!!on); };
@@ -2862,6 +2986,20 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     return s + '</svg>';
   }
 
+  /* Saturday and Sunday side by side: the best trip each day, and how the lowlands around home fare */
+  function weekendCard(now) {
+    const W = SS.app.weekend;
+    if (!W || !W.length) return '';
+    const WD = { Sat: 'Saturday', Sun: 'Sunday' };
+    return '<div class="weekend"><h3>' + ic('sun') + 'This weekend</h3><div class="we-days' + (W.length === 1 ? ' one' : '') + '">' + W.map((w) => {
+      const b = w.best, lab = T.dayStart(now) === w.dayStart ? 'Today' : WD[w.wd] || T.dayLabel(w.dayStart + 43200000, now);
+      const home = w.homeSun === w.homeSun ? (w.homeSun >= 180 ? 'Sunny at home too' : w.homeSun >= 60 ? 'Some sun at home' : 'Grey at home') : '';
+      return b
+        ? '<button type="button" class="we-day" data-day="' + w.dayStart + '" data-open="' + b.p.id + '"><span class="we-lab">' + esc(lab) + ' <small>' + esc(T.date(w.dayStart + 43200000).replace(/^\w+ /, '')) + '</small></span><b>' + esc(b.p.n) + '</b><small>' + U.fmtSunHours(b.sunMin) + ' of sun · ' + CONF[b.day.conf] + (b.travel.total === b.travel.total ? ' · ' + U.fmtDur(b.travel.total) : '') + '</small>' + (home ? '<small class="we-home">' + home + '</small>' : '') + '</button>'
+        : '<button type="button" class="we-day none" data-day="' + w.dayStart + '"><span class="we-lab">' + esc(lab) + '</span><b>No clear sunny trip</b><small>' + (home || 'Check again closer to the day') + '</small></button>';
+    }).join('') + '</div></div>';
+  }
+
   UI.renderBrief = function () {
     const A = SS.app, box = $('#brief');
     if (!E.fc) { box.innerHTML = '<div class="brief-head"><div class="eyebrow">Loading forecast</div><h2>Looking for the sun…</h2><p>Fetching the forecast for ' + E.places.length + ' places and the latest MeteoSwiss measurements.</p></div>'; return; }
@@ -2895,15 +3033,16 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     const best = rows.find((r) => !r.closed && !r.liftClosed && r.day.conf !== 'unlikely' && r.sunMin >= (today ? 45 : 90));
     let bb = '';
     if (best) {
-      const tr = best.travel;
-      bb = '<button type="button" class="bestbet sign" data-id="' + best.p.id + '"><span class="sign-dest"><b>' + esc(best.p.n) + '</b><small>' + U.fmtAlt(best.p.e) + ' · ' + U.fmtSunHours(best.sunMin) + ' of sun' + (today ? ' after you arrive' : '') + (best.day.fogBelowHours ? ' · above the fog' : '') + '</small></span>' + (tr.total === tr.total ? '<span class="sign-time">' + U.fmtDur(tr.total) + '</span>' : '') + '</button>';
+      const tr = best.travel, lb = today ? E.leaveBy(best.day, tr.total, 60) : null;
+      const leave = lb && lb.leave > now + 5 * 60000 ? ' · leave by ' + T.hm(Math.floor(lb.leave / 300000) * 300000) : '';
+      bb = '<button type="button" class="bestbet sign" data-id="' + best.p.id + '"><span class="sign-dest"><b>' + esc(best.p.n) + '</b><small>' + U.fmtAlt(best.p.e) + ' · ' + U.fmtSunHours(best.sunMin) + ' of sun' + (today ? ' after you arrive' : '') + (best.day.fogBelowHours ? ' · above the fog' : '') + leave + '</small></span>' + (tr.total === tr.total ? '<span class="sign-time">' + U.fmtDur(tr.total) + '</span>' : '') + '</button>';
     } else if (rows.length) {
       bb = '<div class="bestbet nosun">' + ic('cloud') + '<span><b>No real sunshine within reach ' + (today ? 'for the rest of today' : 'that day') + '</b><small>Try another day, or raise the travel limit in Filters.</small></span></div>';
     }
     const T1 = A.tomorrow;
     const tm = T1 && today ? '<button type="button" class="tomorrow" data-day="' + T1.dayStart + '">' + ic('sun') + '<span><b>Tomorrow: ' + esc(T1.p.n) + '</b><small>' + CONF[T1.conf] + ' · about ' + U.fmtSunHours(T1.sunMin) + ' of sun' + (T1.total === T1.total ? ' · ' + U.fmtDur(T1.total) + ' away' : '') + '</small></span><span class="go">Show</span></button>' : '';
     box.innerHTML = '<div class="brief-head"><div class="eyebrow">' + (E.fc.archive ? 'Replay of ' + esc(T.dateLong(A.sel.atMs)) : live ? 'Right now' : 'Forecast') + ' · ' + esc(A.home.name) + ' ' + U.fmtAlt(A.home.ele) + '</div><h2>' + esc(head) + '</h2><p>' + sub + '</p>'
-      + (measured ? '<p class="measured"><span class="dot"></span><span>' + measured + '</span></p>' : '') + '</div>' + ladderSvg(rows, prof, A.sel.dayStart) + bb + tm;
+      + (measured ? '<p class="measured"><span class="dot"></span><span>' + measured + '</span></p>' : '') + '</div>' + ladderSvg(rows, prof, A.sel.dayStart) + bb + tm + weekendCard(now);
   };
 
   /* ------------------------------------------------------------------ list */
@@ -2921,6 +3060,8 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
       if (r.day.fogBelowHours) tags.push('<span class="tag t-above">' + ic('sun') + 'Above the fog</span>');
       if (p.a.length === 3) tags.push('<span class="tag">' + ic(p.a[0] === 'walk' ? 'walk' : p.a[0] === 'cable' ? 'cable' : 'train') + p.a[2] + ' min ' + ACCESS[p.a[0]] + '</span>');
       if (r.closed) tags.push('<span class="tag t-warn">' + ic('warn') + 'Usually closed in winter</span>');
+      const av = E.avalMatters(p) ? E.avalFor(p, A.sel.dayStart) : null;
+      if (av && av.level >= 3) tags.push('<span class="tag t-warn">' + ic('snow') + 'Avalanche danger ' + av.level + '</span>');
       if (r.day.gust >= 50) tags.push('<span class="tag t-warn">' + ic('gust') + 'Gusts ' + U.fmtWind(r.day.gust) + '</span>');
       if (r.liftClosed) tags.push('<span class="tag t-warn">' + ic('warn') + 'No lift departures in the timetable</span>');
       else if (r.lift && r.lift.n > 0 && r.lift.last) tags.push('<span class="tag t-meas">' + ic('cable') + 'Lift running, last ' + T.hm(r.lift.last) + '</span>');
@@ -2992,14 +3133,22 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     const dayStart = A.sel.dayStart, now = E.now(), today = T.dayStart(now) === dayStart;
     const tr = E.travel(p, dayStart), d = E.day(p.i, dayStart, null), o = E.hour(p.i, E.hourIndex(A.sel.atMs)) || { state: 'nodata' };
     const closed = E.isClosedSeason(p, dayStart), curH = T.hour(A.sel.atMs), fav = !!A.state.favs[p.id];
-    const win = d.window, nav = p.nav || [p.la, p.lo, p.n];
+    const win = d.window, nav = p.nav || [p.la, p.lo, p.n], sp = E.sunSpan(d);
+    /* when to set off: an hour of sun before it goes, after the trip there */
+    let leaveTxt = null;
+    if (today && sp && tr.total === tr.total && sp.b > now) {
+      const lb = E.leaveBy(d, tr.total, 60), arrive = now + tr.total * 60000;
+      if (lb.leave > now + 5 * 60000) leaveTxt = ['Leave by', T.hm(Math.floor(lb.leave / 300000) * 300000)];
+      else if (arrive < sp.b - 15 * 60000) leaveTxt = ['Leave now', 'for ' + U.fmtDur((sp.b - arrive) / 60000) + ' of sun'];
+    }
     let h = '<div class="sheet-bar"><button type="button" class="iconbtn" data-act="close" aria-label="Back to the list">' + ic('back') + '</button><h2>' + esc(p.n) + '</h2>'
       + '<button type="button" class="iconbtn" data-act="fav" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Remove from saved places' : 'Save this place') + '">' + ic(fav ? 'star' : 'star-o') + '</button></div><div class="sheet-body">';
     /* hero */
     h += '<div class="card"><div class="hero"><span class="badge-sun" style="background:' + stateBg(o) + '">' + ic(stateIcon(o)) + '</span><div><h2>' + esc(p.n) + '</h2><div class="sub">' + U.fmtAlt(p.e) + ' · ' + KIND[p.k] + ' · ' + esc(p.c) + ' · ' + esc(p.r) + '</div></div>'
       + '<div class="now"><b>' + esc(o.why || '') + '</b> <span class="muted">at ' + (today ? '' : T.dayLabel(dayStart + 43200000, now) + ' ') + T.hm(A.sel.atMs) + (o.sun === o.sun && o.state !== 'night' ? ' · about ' + Math.round(o.sun * 60) + ' min of sun in this hour' : '') + '</span></div><div class="confline c-' + d.conf + '">' + CONF_LONG[d.conf] + (o.meas === o.meas ? ' Includes sunshine measured nearby in the last 10 minutes.' : '') + '</div></div>';
     h += '<div class="facts"><div class="fact"><small>Sun ' + (today ? 'today' : 'that day') + '</small><b>' + U.fmtSunHours(d.sunAll) + '</b></div>'
-      + '<div class="fact"><small>Sunny from</small><b>' + (d.first != null ? T.hm(d.first) + '–' + T.hm(d.last) : 'not expected') + '</b></div>'
+      + '<div class="fact"><small>Sunny from</small><b>' + (sp ? T.hm(sp.a) + '–' + T.hm(sp.b) : 'not expected') + '</b></div>'
+      + (leaveTxt ? '<div class="fact fact-go"><small>' + leaveTxt[0] + '</small><b>' + leaveTxt[1] + '</b></div>' : '')
       + '<div class="fact"><small>Terrain lets sun in</small><b>' + (win.first != null ? T.hm(win.first) + '–' + T.hm(win.last) : 'not at all') + '</b></div>'
       + '<div class="fact"><small>Temperature</small><b>' + (d.tMin === d.tMin ? U.fmtTemp(d.tMin) + ' to ' + U.fmtTemp(d.tMax) : '–') + '</b></div>'
       + '<div class="fact"><small>Wind</small><b>' + (typeof o.wind === 'number' && o.wind === o.wind ? '<svg class="ic warrow" style="transform:rotate(' + Math.round(o.wdir + 180) + 'deg)" aria-hidden="true"><use href="#i-wind"/></svg>' + U.fmtWind(o.wind) + ' from ' + U.compass(o.wdir) : '–') + '</b></div>'
@@ -3012,6 +3161,13 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
       if (lf && lf.n === 0) h += '<div class="note warn">' + ic('warn') + '<span>The timetable shows no departures from ' + esc(p.st) + ' on ' + dd + '. The lift is probably not running, for example during its annual maintenance. Check with the operator.</span></div>';
       else if (lf && lf.n > 0) h += '<div class="note">' + ic('cable') + '<span>Lift running: ' + lf.n + ' departures from ' + esc(p.st) + ' in the timetable on ' + dd + ', the last at <b>' + T.hm(lf.last) + '</b>.</span></div>';
       else if (!lf) h += '<div class="note">' + ic('cable') + '<span>Checking the lift timetable…</span></div>';
+    }
+    if (E.avalMatters(p) && !E.fc.archive) {
+      const av = E.avalFor(p, dayStart), lang = SS.i18n && SS.i18n.lang === 'de' ? 'de' : 'en';
+      const url = lang === 'de' ? 'https://www.slf.ch/de/lawinenbulletin-und-schneesituation/' : 'https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/';
+      if (av) h += '<div class="note av' + (av.level >= 3 ? ' warn' : '') + '"><span class="avlv" style="background:' + E.AV_COLOR[av.level] + '">' + av.level + '</span><span>Avalanche danger <b>' + av.level + ' (' + E.AV_WORD[av.level].toLowerCase() + ')</b>' + (av.expected ? ' (expected)' : '') + ' at this height in ' + esc(av.region) + '. '
+        + (av.level >= 3 ? 'Off marked pistes and trails this is dangerous: stay on them unless you have avalanche training and gear. ' : 'This matters off marked pistes and trails. ')
+        + '<a href="' + url + '" target="_blank" rel="noopener">Full SLF bulletin</a></span></div>';
     }
     if (d.hours.some((x) => x.lifted && x.up > 0)) h += '<div class="note">' + ic('fog') + '<span>This spot is close to the top of the fog. The weather model places it inside the fog, but ground at this height nearby is forecast clear, so it is shown as sunny. A look at the webcam settles it.</span></div>';
     if (p.t) h += '<div class="note">' + ic('pin') + '<span>' + esc(p.t) + '</span></div>';
@@ -3142,7 +3298,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     home: { lat: 47.3769, lon: 8.5417, name: 'Zürich', ele: 408, gps: false },
     units: 'metric', theme: 'auto', model: 'best_match', sort: 'best', maxTravel: 150, altMin: 0, altMax: 4000,
     kinds: { peak: true, hill: true, village: true, pass: true, town: true }, hideClosed: true, favOnly: false, favs: {}, reluctance: 1, mode: 'car',
-    base: 'color', layers: { fog: true, wind: true, stations: true, webcams: false }, fogManual: null, archive: null,
+    base: 'color', layers: { fog: true, wind: true, stations: true, webcams: false, trails: false, aval: false }, fogManual: null, archive: null,
   };
   const saved = U.load(KEY, {}) || {};
   A.state = Object.assign({}, DEFAULTS, saved);
@@ -3179,6 +3335,22 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
       if (d1) {
         const best = E.rank(Object.assign({}, opts, { dayStart: d1, atMs: d1 + 12 * 3600000, sort: 'best' })).find((r) => !r.closed && !r.liftClosed && r.day.conf === 'likely' && r.sunMin >= 120);
         if (best) A.tomorrow = { dayStart: d1, p: best.p, conf: best.day.conf, sunMin: best.sunMin, total: best.travel.total };
+      }
+    }
+    /* weekend planner: Saturday and Sunday side by side, from Monday to Saturday */
+    A.weekend = null;
+    if (!E.fc.archive) {
+      const today = T.dayStart(now), wdNow = T.parts(now).wd;
+      if (wdNow !== 'Sun') {
+        const we = E.days().filter((d) => d >= today && /^(Sat|Sun)$/.test(T.parts(d + 43200000).wd)).slice(0, 2);
+        if (we.length) {
+          A.weekend = we.map((d) => {
+            const rows = E.rank(Object.assign({}, opts, { dayStart: d, atMs: d + 12 * 3600000, sort: 'best' }));
+            const best = rows.find((r) => !r.closed && !r.liftClosed && r.day.conf !== 'unlikely' && r.sunMin >= 90);
+            const lowl = E.places.filter((p) => p.k === 'town' && U.haversine(p.la, p.lo, A.home.lat, A.home.lon) < 25).map((p) => E.day(p.i, d, null).sunAll);
+            return { dayStart: d, wd: T.parts(d + 43200000).wd, best: best || null, homeSun: lowl.length ? lowl.reduce((a, b) => a + b, 0) / lowl.length : NaN };
+          });
+        }
       }
     }
   }
@@ -3273,7 +3445,22 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     M.paintPlaces((p) => { const o = E.hour(p.i, h) || { state: 'nodata', sun: 0 }; return { sun: o.sun, state: o.state, dim: !inList[p.id], fav: !!A.state.favs[p.id], sel: A.selPlace === p.id }; });
     fogField();
     windField();
+    avalField();
     UI.renderLegend();
+  }
+  function avalField() {
+    const on = A.state.layers.aval;
+    $('#avkey').hidden = !on;
+    if (!on) { M.setAvalanche(null); return; }
+    if (!E.aval) { loadAval(); return; }
+    M.setAvalanche(E.aval.regions.map((r) => { const a = E.avalLevel(r, A.sel.dayStart, null); return { geom: r.geom, level: a ? a.level : 0 }; }));
+  }
+  let avalBusy = false;
+  async function loadAval() {
+    if (avalBusy || (E.fc && E.fc.archive)) return;
+    avalBusy = true;
+    try { if (await E.loadAvalanche()) A.render(); } catch (e) { /* the bulletin is optional */ }
+    avalBusy = false;
   }
   A.render = function () {
     if (E.fc) rank();
@@ -3308,7 +3495,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     }
     btn.classList.remove('spin');
     A.render();
-    if (E.fc && !E.fc.archive) loadObs(); else { E.obs = null; M.paintStations(); }
+    if (E.fc && !E.fc.archive) { loadObs(); loadAval(); } else { E.obs = null; M.paintStations(); }
   };
   async function loadObs() {
     try { await E.loadObs(); M.paintStations(); A.render(); } catch (e) { /* measurements are optional */ }
@@ -3355,7 +3542,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     U.$$('#base-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.base === s.base)));
     $('#lay-fog').checked = s.layers.fog;
     $('#btn-fog').setAttribute('aria-pressed', String(!!s.layers.fog)); $('#btn-fog span').textContent = s.layers.fog ? 'Fog on' : 'Fog off';
-    $('#btn-wind').setAttribute('aria-pressed', String(!!s.layers.wind)); $('#btn-wind span').textContent = s.layers.wind ? 'Wind on' : 'Wind off'; $('#lay-stations').checked = s.layers.stations; $('#lay-webcams').checked = s.layers.webcams;
+    $('#btn-wind').setAttribute('aria-pressed', String(!!s.layers.wind)); $('#btn-wind span').textContent = s.layers.wind ? 'Wind on' : 'Wind off'; $('#lay-stations').checked = s.layers.stations; $('#lay-webcams').checked = s.layers.webcams; $('#lay-trails').checked = !!s.layers.trails; $('#lay-aval').checked = !!s.layers.aval;
     $('#fog-manual').checked = s.fogManual != null; $('#fog-top').disabled = s.fogManual == null;
     if (s.fogManual != null) $('#fog-top').value = s.fogManual;
     $('#fog-top-label').textContent = s.fogManual != null ? U.fmtAlt(s.fogManual) : 'automatic';
@@ -3385,7 +3572,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     });
     $('#brief').addEventListener('click', (e) => {
       const dd = e.target.closest('[data-day]');
-      if (dd) { const d = +dd.dataset.day; A.sel.dayStart = d; A.sel.atMs = d + 12 * 3600000; A.listLimit = 40; A.render(); return; }
+      if (dd) { const d = +dd.dataset.day; A.sel.dayStart = d; A.sel.atMs = d + 12 * 3600000; A.listLimit = 40; A.render(); if (dd.dataset.open) openPlace(dd.dataset.open); return; }
       const r = e.target.closest('[data-id]'); if (r) openPlace(r.getAttribute('data-id'));
     });
     $('#btn-view').addEventListener('click', () => setView($('#app').dataset.view === 'map' ? 'list' : 'map'));
@@ -3394,8 +3581,8 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     $('#btn-wind').addEventListener('click', () => { const on = !A.state.layers.wind; A.state.layers.wind = on; A.save(); M.setLayer('wind', on); windField(); syncLayerUi(); UI.renderLegend(); UI.toast(on ? 'Wind shown on the map' : 'Wind hidden'); });
     $('#btn-fog').addEventListener('click', () => { const on = !A.state.layers.fog; A.state.layers.fog = on; A.save(); M.setLayer('fog', on); fogField(); syncLayerUi(); UI.toast(on ? 'Fog shown on the map' : 'Fog hidden'); });
     $('#base-seg').addEventListener('click', (e) => { const b = e.target.closest('[data-base]'); if (!b) return; A.state.base = b.dataset.base; A.state.baseChosen = true; A.save(); M.setBase(A.state.base); syncLayerUi(); });
-    [['lay-fog', 'fog'], ['lay-stations', 'stations'], ['lay-webcams', 'webcams']].forEach((x) => {
-      $('#' + x[0]).addEventListener('change', (e) => { A.state.layers[x[1]] = e.target.checked; A.save(); M.setLayer(x[1], e.target.checked); if (x[1] === 'fog') fogField(); if (x[1] === 'stations') M.paintStations(); });
+    [['lay-fog', 'fog'], ['lay-stations', 'stations'], ['lay-webcams', 'webcams'], ['lay-trails', 'trails'], ['lay-aval', 'aval']].forEach((x) => {
+      $('#' + x[0]).addEventListener('change', (e) => { A.state.layers[x[1]] = e.target.checked; A.save(); M.setLayer(x[1], e.target.checked); if (x[1] === 'fog') fogField(); if (x[1] === 'stations') M.paintStations(); if (x[1] === 'aval') avalField(); if (x[1] === 'trails' && e.target.checked && M.leaflet.getZoom() < 10) UI.toast('Zoom in to see the hiking trails'); });
     });
     $('#fog-manual').addEventListener('change', (e) => {
       if (e.target.checked) { const pr = E.fc ? E.profile(A.home.lat, A.home.lon, E.hourIndex(A.sel.atMs)) : {}; A.state.fogManual = pr.top ? Math.round(pr.top / 25) * 25 : 1000; if (!A.state.layers.fog) { A.state.layers.fog = true; M.setLayer('fog', true); } }
@@ -3487,6 +3674,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     if (!E.fc || E.fc.archive || document.hidden) return;
     if (Date.now() - E.fc.fetched > 61 * 60000) A.loadAll(false, true);
     else if (!E.obs || Date.now() - E.obs.fetched > 9.5 * 60000) loadObs();
+    if (E.aval && Date.now() - E.aval.fetched > 60 * 60000) { E.aval.fetched = 0; loadAval(); }
   }
 
   A.boot = function () {
@@ -3495,7 +3683,7 @@ window.SS_BORDER = [[46.4322,6.0746],[46.5458,6.156],[46.6107,6.1668],[46.6986,6
     UI.renderBrief(); UI.renderList();
     M.init({ onPlace: openPlace, onMapClick: pointForecast });
     M.setBase(A.state.base); M.setHome(A.home);
-    ['fog', 'wind', 'stations', 'webcams'].forEach((k) => M.setLayer(k, !!A.state.layers[k]));
+    ['fog', 'wind', 'stations', 'webcams', 'trails', 'aval'].forEach((k) => M.setLayer(k, !!A.state.layers[k]));
     M.setWindActive($('#app').dataset.view === 'map' || window.innerWidth >= 900);
     M.fitAround(A.home, 75);
     if (M.leaflet.getZoom() < M.leaflet.getMinZoom()) M.leaflet.setZoom(M.leaflet.getMinZoom());

@@ -8,7 +8,7 @@
     home: { lat: 47.3769, lon: 8.5417, name: 'Zürich', ele: 408, gps: false },
     units: 'metric', theme: 'auto', model: 'best_match', sort: 'best', maxTravel: 150, altMin: 0, altMax: 4000,
     kinds: { peak: true, hill: true, village: true, pass: true, town: true }, hideClosed: true, favOnly: false, favs: {}, reluctance: 1, mode: 'car',
-    base: 'color', layers: { fog: true, wind: true, stations: true, webcams: false }, fogManual: null, archive: null,
+    base: 'color', layers: { fog: true, wind: true, stations: true, webcams: false, trails: false, aval: false }, fogManual: null, archive: null,
   };
   const saved = U.load(KEY, {}) || {};
   A.state = Object.assign({}, DEFAULTS, saved);
@@ -45,6 +45,22 @@
       if (d1) {
         const best = E.rank(Object.assign({}, opts, { dayStart: d1, atMs: d1 + 12 * 3600000, sort: 'best' })).find((r) => !r.closed && !r.liftClosed && r.day.conf === 'likely' && r.sunMin >= 120);
         if (best) A.tomorrow = { dayStart: d1, p: best.p, conf: best.day.conf, sunMin: best.sunMin, total: best.travel.total };
+      }
+    }
+    /* weekend planner: Saturday and Sunday side by side, from Monday to Saturday */
+    A.weekend = null;
+    if (!E.fc.archive) {
+      const today = T.dayStart(now), wdNow = T.parts(now).wd;
+      if (wdNow !== 'Sun') {
+        const we = E.days().filter((d) => d >= today && /^(Sat|Sun)$/.test(T.parts(d + 43200000).wd)).slice(0, 2);
+        if (we.length) {
+          A.weekend = we.map((d) => {
+            const rows = E.rank(Object.assign({}, opts, { dayStart: d, atMs: d + 12 * 3600000, sort: 'best' }));
+            const best = rows.find((r) => !r.closed && !r.liftClosed && r.day.conf !== 'unlikely' && r.sunMin >= 90);
+            const lowl = E.places.filter((p) => p.k === 'town' && U.haversine(p.la, p.lo, A.home.lat, A.home.lon) < 25).map((p) => E.day(p.i, d, null).sunAll);
+            return { dayStart: d, wd: T.parts(d + 43200000).wd, best: best || null, homeSun: lowl.length ? lowl.reduce((a, b) => a + b, 0) / lowl.length : NaN };
+          });
+        }
       }
     }
   }
@@ -139,7 +155,22 @@
     M.paintPlaces((p) => { const o = E.hour(p.i, h) || { state: 'nodata', sun: 0 }; return { sun: o.sun, state: o.state, dim: !inList[p.id], fav: !!A.state.favs[p.id], sel: A.selPlace === p.id }; });
     fogField();
     windField();
+    avalField();
     UI.renderLegend();
+  }
+  function avalField() {
+    const on = A.state.layers.aval;
+    $('#avkey').hidden = !on;
+    if (!on) { M.setAvalanche(null); return; }
+    if (!E.aval) { loadAval(); return; }
+    M.setAvalanche(E.aval.regions.map((r) => { const a = E.avalLevel(r, A.sel.dayStart, null); return { geom: r.geom, level: a ? a.level : 0 }; }));
+  }
+  let avalBusy = false;
+  async function loadAval() {
+    if (avalBusy || (E.fc && E.fc.archive)) return;
+    avalBusy = true;
+    try { if (await E.loadAvalanche()) A.render(); } catch (e) { /* the bulletin is optional */ }
+    avalBusy = false;
   }
   A.render = function () {
     if (E.fc) rank();
@@ -174,7 +205,7 @@
     }
     btn.classList.remove('spin');
     A.render();
-    if (E.fc && !E.fc.archive) loadObs(); else { E.obs = null; M.paintStations(); }
+    if (E.fc && !E.fc.archive) { loadObs(); loadAval(); } else { E.obs = null; M.paintStations(); }
   };
   async function loadObs() {
     try { await E.loadObs(); M.paintStations(); A.render(); } catch (e) { /* measurements are optional */ }
@@ -221,7 +252,7 @@
     U.$$('#base-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.base === s.base)));
     $('#lay-fog').checked = s.layers.fog;
     $('#btn-fog').setAttribute('aria-pressed', String(!!s.layers.fog)); $('#btn-fog span').textContent = s.layers.fog ? 'Fog on' : 'Fog off';
-    $('#btn-wind').setAttribute('aria-pressed', String(!!s.layers.wind)); $('#btn-wind span').textContent = s.layers.wind ? 'Wind on' : 'Wind off'; $('#lay-stations').checked = s.layers.stations; $('#lay-webcams').checked = s.layers.webcams;
+    $('#btn-wind').setAttribute('aria-pressed', String(!!s.layers.wind)); $('#btn-wind span').textContent = s.layers.wind ? 'Wind on' : 'Wind off'; $('#lay-stations').checked = s.layers.stations; $('#lay-webcams').checked = s.layers.webcams; $('#lay-trails').checked = !!s.layers.trails; $('#lay-aval').checked = !!s.layers.aval;
     $('#fog-manual').checked = s.fogManual != null; $('#fog-top').disabled = s.fogManual == null;
     if (s.fogManual != null) $('#fog-top').value = s.fogManual;
     $('#fog-top-label').textContent = s.fogManual != null ? U.fmtAlt(s.fogManual) : 'automatic';
@@ -251,7 +282,7 @@
     });
     $('#brief').addEventListener('click', (e) => {
       const dd = e.target.closest('[data-day]');
-      if (dd) { const d = +dd.dataset.day; A.sel.dayStart = d; A.sel.atMs = d + 12 * 3600000; A.listLimit = 40; A.render(); return; }
+      if (dd) { const d = +dd.dataset.day; A.sel.dayStart = d; A.sel.atMs = d + 12 * 3600000; A.listLimit = 40; A.render(); if (dd.dataset.open) openPlace(dd.dataset.open); return; }
       const r = e.target.closest('[data-id]'); if (r) openPlace(r.getAttribute('data-id'));
     });
     $('#btn-view').addEventListener('click', () => setView($('#app').dataset.view === 'map' ? 'list' : 'map'));
@@ -260,8 +291,8 @@
     $('#btn-wind').addEventListener('click', () => { const on = !A.state.layers.wind; A.state.layers.wind = on; A.save(); M.setLayer('wind', on); windField(); syncLayerUi(); UI.renderLegend(); UI.toast(on ? 'Wind shown on the map' : 'Wind hidden'); });
     $('#btn-fog').addEventListener('click', () => { const on = !A.state.layers.fog; A.state.layers.fog = on; A.save(); M.setLayer('fog', on); fogField(); syncLayerUi(); UI.toast(on ? 'Fog shown on the map' : 'Fog hidden'); });
     $('#base-seg').addEventListener('click', (e) => { const b = e.target.closest('[data-base]'); if (!b) return; A.state.base = b.dataset.base; A.state.baseChosen = true; A.save(); M.setBase(A.state.base); syncLayerUi(); });
-    [['lay-fog', 'fog'], ['lay-stations', 'stations'], ['lay-webcams', 'webcams']].forEach((x) => {
-      $('#' + x[0]).addEventListener('change', (e) => { A.state.layers[x[1]] = e.target.checked; A.save(); M.setLayer(x[1], e.target.checked); if (x[1] === 'fog') fogField(); if (x[1] === 'stations') M.paintStations(); });
+    [['lay-fog', 'fog'], ['lay-stations', 'stations'], ['lay-webcams', 'webcams'], ['lay-trails', 'trails'], ['lay-aval', 'aval']].forEach((x) => {
+      $('#' + x[0]).addEventListener('change', (e) => { A.state.layers[x[1]] = e.target.checked; A.save(); M.setLayer(x[1], e.target.checked); if (x[1] === 'fog') fogField(); if (x[1] === 'stations') M.paintStations(); if (x[1] === 'aval') avalField(); if (x[1] === 'trails' && e.target.checked && M.leaflet.getZoom() < 10) UI.toast('Zoom in to see the hiking trails'); });
     });
     $('#fog-manual').addEventListener('change', (e) => {
       if (e.target.checked) { const pr = E.fc ? E.profile(A.home.lat, A.home.lon, E.hourIndex(A.sel.atMs)) : {}; A.state.fogManual = pr.top ? Math.round(pr.top / 25) * 25 : 1000; if (!A.state.layers.fog) { A.state.layers.fog = true; M.setLayer('fog', true); } }
@@ -353,6 +384,7 @@
     if (!E.fc || E.fc.archive || document.hidden) return;
     if (Date.now() - E.fc.fetched > 61 * 60000) A.loadAll(false, true);
     else if (!E.obs || Date.now() - E.obs.fetched > 9.5 * 60000) loadObs();
+    if (E.aval && Date.now() - E.aval.fetched > 60 * 60000) { E.aval.fetched = 0; loadAval(); }
   }
 
   A.boot = function () {
@@ -361,7 +393,7 @@
     UI.renderBrief(); UI.renderList();
     M.init({ onPlace: openPlace, onMapClick: pointForecast });
     M.setBase(A.state.base); M.setHome(A.home);
-    ['fog', 'wind', 'stations', 'webcams'].forEach((k) => M.setLayer(k, !!A.state.layers[k]));
+    ['fog', 'wind', 'stations', 'webcams', 'trails', 'aval'].forEach((k) => M.setLayer(k, !!A.state.layers[k]));
     M.setWindActive($('#app').dataset.view === 'map' || window.innerWidth >= 900);
     M.fitAround(A.home, 75);
     if (M.leaflet.getZoom() < M.leaflet.getMinZoom()) M.leaflet.setZoom(M.leaflet.getMinZoom());

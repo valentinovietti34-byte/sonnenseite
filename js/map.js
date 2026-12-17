@@ -38,7 +38,7 @@
     return pr;
   }
   const ATTR = '&copy; <a href="https://www.swisstopo.admin.ch/" target="_blank" rel="noopener">swisstopo</a>';
-  let map, base, under, fog, green, forest, wind, gPlaces, gStations, gWebcams, homeMk, meMk, meCircle, routeLine, handlers = {};
+  let map, base, under, fog, green, forest, wind, trails, avalG, gPlaces, gStations, gWebcams, homeMk, meMk, meCircle, routeLine, handlers = {};
   const markers = {};
 
   const tileLat = (yn) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * yn))) * 180) / Math.PI;
@@ -228,6 +228,9 @@
     /* the national map has its own detailed colours close up, so the wash fades as you zoom in */
     const lushFade = () => { const z = map.getZoom(); green.setOpacity(z <= 11 ? 1 : z <= 12 ? 0.7 : z <= 13 ? 0.45 : 0.3); forest.setOpacity(z <= 12 ? 0.5 : 0.35); };
     map.on('zoomend', lushFade); lushFade();
+    ['trails', 'aval'].forEach((n, k) => { const p = map.createPane(n); p.style.zIndex = 300 - k * 20; p.style.pointerEvents = 'none'; });
+    trails = L.tileLayer(WMTS + 'ch.swisstopo.swisstlm3d-wanderwege/default/current/3857/{z}/{x}/{y}.png', { pane: 'trails', minZoom: 10, maxNativeZoom: 18, maxZoom: 18, bounds: [[45.6, 5.7], [47.95, 10.7]], attribution: 'Hiking trails © swisstopo' });
+    avalG = L.layerGroup();
     map.createPane('mask').style.zIndex = 420;
     map.getPane('mask').style.pointerEvents = 'none';
     if (window.SS_BORDER) {
@@ -258,10 +261,18 @@
     [green, forest].forEach((l) => { if (!l) return; if (lush && !map.hasLayer(l)) l.addTo(map); if (!lush && map.hasLayer(l)) map.removeLayer(l); });
   };
   M.setLayer = function (name, on) {
-    const g = name === 'fog' ? fog : name === 'wind' ? wind : name === 'stations' ? gStations : gWebcams;
+    const g = name === 'fog' ? fog : name === 'wind' ? wind : name === 'trails' ? trails : name === 'aval' ? avalG : name === 'stations' ? gStations : gWebcams;
     if (on && !map.hasLayer(g)) g.addTo(map);
     if (!on && map.hasLayer(g)) map.removeLayer(g);
     if (name === 'webcams' && on && !gWebcams._built) buildWebcams();
+  };
+  /* avalanche danger regions, coloured by the official scale. list: [{geom, level, name, expected}] */
+  M.setAvalanche = function (list) {
+    avalG.clearLayers();
+    (list || []).forEach((r) => {
+      if (!r.level) return;
+      L.geoJSON(r.geom, { pane: 'aval', interactive: false, style: { stroke: true, color: '#7a5a00', weight: 0.6, opacity: 0.5, fillColor: E.AV_COLOR[r.level], fillOpacity: r.level >= 3 ? 0.42 : 0.3 } }).addTo(avalG);
+    });
   };
   M.setWind = function (fn) { if (wind) wind.setField(fn); };
   M.setWindActive = function (on) { if (wind) wind.setActive(!!on); };
