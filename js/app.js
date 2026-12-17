@@ -8,7 +8,7 @@
     home: { lat: 47.3769, lon: 8.5417, name: 'Zürich', ele: 408, gps: false },
     units: 'metric', theme: 'auto', model: 'best_match', sort: 'best', maxTravel: 150, altMin: 0, altMax: 4000,
     kinds: { peak: true, hill: true, village: true, pass: true, town: true }, hideClosed: true, favOnly: false, favs: {}, reluctance: 1, mode: 'car',
-    base: 'color', layers: { fog: true, wind: true, stations: true, webcams: false, trails: false, aval: false }, fogManual: null, archive: null,
+    base: 'color', layers: { fog: true, wind: true, stations: true, webcams: false, trails: false, aval: false, winter: false, snowshoe: false, sat: false }, fogManual: null, archive: null,
   };
   const saved = U.load(KEY, {}) || {};
   A.state = Object.assign({}, DEFAULTS, saved);
@@ -252,7 +252,7 @@
     U.$$('#base-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.base === s.base)));
     $('#lay-fog').checked = s.layers.fog;
     $('#btn-fog').setAttribute('aria-pressed', String(!!s.layers.fog)); $('#btn-fog span').textContent = s.layers.fog ? 'Fog on' : 'Fog off';
-    $('#btn-wind').setAttribute('aria-pressed', String(!!s.layers.wind)); $('#btn-wind span').textContent = s.layers.wind ? 'Wind on' : 'Wind off'; $('#lay-stations').checked = s.layers.stations; $('#lay-webcams').checked = s.layers.webcams; $('#lay-trails').checked = !!s.layers.trails; $('#lay-aval').checked = !!s.layers.aval;
+    $('#btn-wind').setAttribute('aria-pressed', String(!!s.layers.wind)); $('#btn-wind span').textContent = s.layers.wind ? 'Wind on' : 'Wind off'; $('#lay-stations').checked = s.layers.stations; $('#lay-webcams').checked = s.layers.webcams; $('#lay-trails').checked = !!s.layers.trails; $('#lay-aval').checked = !!s.layers.aval; ['winter', 'snowshoe', 'sat'].forEach((k) => { $('#lay-' + k).checked = !!s.layers[k]; });
     $('#fog-manual').checked = s.fogManual != null; $('#fog-top').disabled = s.fogManual == null;
     if (s.fogManual != null) $('#fog-top').value = s.fogManual;
     $('#fog-top-label').textContent = s.fogManual != null ? U.fmtAlt(s.fogManual) : 'automatic';
@@ -291,8 +291,8 @@
     $('#btn-wind').addEventListener('click', () => { const on = !A.state.layers.wind; A.state.layers.wind = on; A.save(); M.setLayer('wind', on); windField(); syncLayerUi(); UI.renderLegend(); UI.toast(on ? 'Wind shown on the map' : 'Wind hidden'); });
     $('#btn-fog').addEventListener('click', () => { const on = !A.state.layers.fog; A.state.layers.fog = on; A.save(); M.setLayer('fog', on); fogField(); syncLayerUi(); UI.toast(on ? 'Fog shown on the map' : 'Fog hidden'); });
     $('#base-seg').addEventListener('click', (e) => { const b = e.target.closest('[data-base]'); if (!b) return; A.state.base = b.dataset.base; A.state.baseChosen = true; A.save(); M.setBase(A.state.base); syncLayerUi(); });
-    [['lay-fog', 'fog'], ['lay-stations', 'stations'], ['lay-webcams', 'webcams'], ['lay-trails', 'trails'], ['lay-aval', 'aval']].forEach((x) => {
-      $('#' + x[0]).addEventListener('change', (e) => { A.state.layers[x[1]] = e.target.checked; A.save(); M.setLayer(x[1], e.target.checked); if (x[1] === 'fog') fogField(); if (x[1] === 'stations') M.paintStations(); if (x[1] === 'aval') avalField(); if (x[1] === 'trails' && e.target.checked && M.leaflet.getZoom() < 10) UI.toast('Zoom in to see the hiking trails'); });
+    [['lay-fog', 'fog'], ['lay-stations', 'stations'], ['lay-webcams', 'webcams'], ['lay-trails', 'trails'], ['lay-aval', 'aval'], ['lay-winter', 'winter'], ['lay-snowshoe', 'snowshoe'], ['lay-sat', 'sat']].forEach((x) => {
+      $('#' + x[0]).addEventListener('change', (e) => { A.state.layers[x[1]] = e.target.checked; A.save(); M.setLayer(x[1], e.target.checked); if (x[1] === 'fog') fogField(); if (x[1] === 'stations') M.paintStations(); if (x[1] === 'aval') avalField(); if (/^(trails|winter|snowshoe)$/.test(x[1]) && e.target.checked && M.leaflet.getZoom() < 10) UI.toast('Zoom in to see the trails'); if (x[1] === 'sat') { if (e.target.checked) UI.toast('Satellite image from ' + T.hm(M.refreshSat())); UI.renderLegend(); } });
     });
     $('#fog-manual').addEventListener('change', (e) => {
       if (e.target.checked) { const pr = E.fc ? E.profile(A.home.lat, A.home.lon, E.hourIndex(A.sel.atMs)) : {}; A.state.fogManual = pr.top ? Math.round(pr.top / 25) * 25 : 1000; if (!A.state.layers.fog) { A.state.layers.fog = true; M.setLayer('fog', true); } }
@@ -312,9 +312,10 @@
       const a = act.dataset.act;
       if (a === 'close') { UI.closeSheet(); paintMap(); }
       else if (a === 'fav') { if (A.state.favs[p.id]) delete A.state.favs[p.id]; else A.state.favs[p.id] = 1; A.save(); A.render(); UI.toast(A.state.favs[p.id] ? 'Saved' : 'Removed from saved places'); }
+      else if (a === 'share') A.share(p);
       else if (a === 'route') {
         UI.toast('Finding the route…', 8000);
-        try { const r = await E.route(A.home, p); UI.closeSheet(); setView('map'); setTimeout(() => M.showRoute(r.line), 80); UI.toast(U.fmtDur(r.min) + ' by car, ' + U.fmtDist(r.km) + (p.nav ? ' to ' + p.nav[2] : ''), 6000); }
+        try { const r = await E.route(A.home, p); UI.closeSheet(); setView('map'); setTimeout(() => M.showRoute(r.line), 80); const cl = E.closedPassesOn(r.line, A.sel.dayStart + 43200000); if (cl.length) UI.banner('This route crosses the ' + cl.join(' and the ') + ', usually closed in winter. Check the road status or choose another route.', 'Road status', () => window.open('https://www.alpen-paesse.ch/en/', '_blank', 'noopener')); UI.toast(U.fmtDur(r.min) + ' by car, ' + U.fmtDist(r.km) + (p.nav ? ' to ' + p.nav[2] : ''), 6000); }
         catch (err) { UI.toast('No route found. The routing service may be busy.'); }
       } else if (a === 'conn') {
         UI.showConnections(null);
@@ -374,6 +375,32 @@
     if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { if (A.state.theme === 'auto') { M.refreshTheme(); paintMap(); } }); }
     window.addEventListener('resize', U.debounce(() => { M.invalidate(); M.setWindActive($('#app').dataset.view === 'map' || window.innerWidth >= 900); }, 150));
   }
+  /* share a place with the selected day, and open shared links */
+  const ymdOf = (ms) => { const q = T.parts(ms); return q.y + '-' + String(q.m).padStart(2, '0') + '-' + String(q.d).padStart(2, '0'); };
+  A.linkFor = (p) => location.origin + location.pathname + '#p=' + encodeURIComponent(p.id) + '&d=' + ymdOf(A.sel.dayStart + 43200000);
+  A.share = async function (p) {
+    const d = E.day(p.i, A.sel.dayStart, null), now = E.now(), today = T.dayStart(now) === A.sel.dayStart;
+    const when = today ? 'today' : T.dayLabel(A.sel.dayStart + 43200000, now) === 'Tomorrow' ? 'tomorrow' : 'on ' + T.date(A.sel.dayStart + 43200000);
+    const de = SS.i18n && SS.i18n.lang === 'de', tr = SS.i18n ? SS.i18n.tr : (x) => x;
+    const text = de ? p.n + ' (' + tr(U.fmtAlt(p.e)) + '): etwa ' + tr(U.fmtSunHours(d.sunAll)) + ' Sonne ' + (today ? 'heute' : tr(when.replace(/^on /, '')).replace(/^tomorrow$/, 'morgen')) + '.'
+      : p.n + ' (' + U.fmtAlt(p.e) + '): about ' + U.fmtSunHours(d.sunAll) + ' of sun ' + when + '.', url = A.linkFor(p);
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Sonnenseite: ' + p.n, text: text, url: url }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text + ' ' + url); UI.toast('Link copied'); } catch (e) { UI.toast(url, 8000); }
+  };
+  A.readLink = function () {
+    const m = /[#&]p=([^&]+)/.exec(location.hash), dm = /[#&]d=(\d{4}-\d\d-\d\d)/.exec(location.hash);
+    if (!m) return;
+    const id = decodeURIComponent(m[1]);
+    const go = () => {
+      if (!E.byId[id]) return;
+      if (dm) { const ds = T.dayStart(Date.parse(dm[1] + 'T12:00:00Z')); if (E.days().indexOf(ds) >= 0) { A.sel.dayStart = ds; A.sel.atMs = ds + 12 * 3600000; A.render(); } }
+      openPlace(id);
+      history.replaceState(null, '', location.pathname + location.search);
+    };
+    if (E.fc) go(); else { const iv = setInterval(() => { if (E.fc) { clearInterval(iv); go(); } }, 300); setTimeout(() => clearInterval(iv), 30000); }
+  };
   function openPlace(id) {
     UI.openPlace(id); paintMap(); followUp();
     const p = E.byId[id];
@@ -385,6 +412,7 @@
     if (Date.now() - E.fc.fetched > 61 * 60000) A.loadAll(false, true);
     else if (!E.obs || Date.now() - E.obs.fetched > 9.5 * 60000) loadObs();
     if (E.aval && Date.now() - E.aval.fetched > 60 * 60000) { E.aval.fetched = 0; loadAval(); }
+    if (A.state.layers.sat) { M.refreshSat(); UI.renderLegend(); }
   }
 
   A.boot = function () {
@@ -393,7 +421,7 @@
     UI.renderBrief(); UI.renderList();
     M.init({ onPlace: openPlace, onMapClick: pointForecast });
     M.setBase(A.state.base); M.setHome(A.home);
-    ['fog', 'wind', 'stations', 'webcams', 'trails', 'aval'].forEach((k) => M.setLayer(k, !!A.state.layers[k]));
+    ['fog', 'wind', 'stations', 'webcams', 'trails', 'aval', 'winter', 'snowshoe', 'sat'].forEach((k) => M.setLayer(k, !!A.state.layers[k]));
     M.setWindActive($('#app').dataset.view === 'map' || window.innerWidth >= 900);
     M.fitAround(A.home, 75);
     if (M.leaflet.getZoom() < M.leaflet.getMinZoom()) M.leaflet.setZoom(M.leaflet.getMinZoom());
@@ -401,6 +429,7 @@
     A.loadAll(false);
     loadDrive();
     setInterval(tick, 5 * 60000);
+    A.readLink();
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(SS.native && SS.native.is)) navigator.serviceWorker.register('sw.js').catch(() => {});
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', A.boot); else A.boot();

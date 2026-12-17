@@ -27,6 +27,15 @@ Built for the days when high fog sits over the Mittelland and Lake Zürich while
 - **Leave by:** the latest departure that still gives an hour of sun after the trip, on the place page and the recommended trip.
 - **Weekend planner:** the best trip for Saturday and Sunday side by side, with how the lowlands at home will fare.
 - **Hiking trails:** an optional map layer with the official Swiss hiking trails (swisstopo).
+- **Winter trails:** optional map layers with the official winter hiking and snowshoe trails.
+- **Satellite image:** an optional Meteosat layer (EUMETSAT, updated every 10 minutes) to see where the fog really is.
+- **Sunny on fog days:** for each place, how often it had at least two hours of sun on days with fog over the Swiss Plateau,
+  from MeteoSwiss station measurements since 2015 (`tools/build_fogstats.js`).
+- **Warmer above the fog, evening light, sunset view:** temperature compared with home, the low warm light before the sun goes behind the skyline, and a tag for places with a sunset view.
+- **Food and huts:** restaurants, cafés and mountain huts near each place from OpenStreetMap.
+- **Share and saved places:** share a place and day as a link; saved places appear first with a sun summary.
+- **Pass closures:** the route preview warns when it crosses a mountain pass road that is usually closed in winter.
+- **German place tips.**
 - **Settings:** longest trip, how much closeness matters, altitude range, kinds of place, winter-closed lifts,
   saved places, weather model, units, theme, and **replay of any past day** (try 13 December 2025 for a classic fog day).
 

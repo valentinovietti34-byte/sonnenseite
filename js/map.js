@@ -38,7 +38,7 @@
     return pr;
   }
   const ATTR = '&copy; <a href="https://www.swisstopo.admin.ch/" target="_blank" rel="noopener">swisstopo</a>';
-  let map, base, under, fog, green, forest, wind, trails, avalG, gPlaces, gStations, gWebcams, homeMk, meMk, meCircle, routeLine, handlers = {};
+  let map, base, under, fog, green, forest, wind, trails, avalG, winterT, snowshoe, sat, gPlaces, gStations, gWebcams, homeMk, meMk, meCircle, routeLine, handlers = {};
   const markers = {};
 
   const tileLat = (yn) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * yn))) * 180) / Math.PI;
@@ -231,6 +231,10 @@
     ['trails', 'aval'].forEach((n, k) => { const p = map.createPane(n); p.style.zIndex = 300 - k * 20; p.style.pointerEvents = 'none'; });
     trails = L.tileLayer(WMTS + 'ch.swisstopo.swisstlm3d-wanderwege/default/current/3857/{z}/{x}/{y}.png', { pane: 'trails', minZoom: 10, maxNativeZoom: 18, maxZoom: 18, bounds: [[45.6, 5.7], [47.95, 10.7]], attribution: 'Hiking trails © swisstopo' });
     avalG = L.layerGroup();
+    const tl = (id) => L.tileLayer(WMTS + id + '/default/current/3857/{z}/{x}/{y}.png', { pane: 'trails', minZoom: 10, maxNativeZoom: 18, maxZoom: 18, bounds: [[45.6, 5.7], [47.95, 10.7]], attribution: 'Winter trails © ASTRA, SchweizMobil' });
+    winterT = tl('ch.astra.winterwanderwege'); snowshoe = tl('ch.astra.schneeschuhwanderwege');
+    const sp = map.createPane('sat'); sp.style.zIndex = 330; sp.style.pointerEvents = 'none';
+    sat = L.tileLayer.wms('https://view.eumetsat.int/geoserver/wms', { pane: 'sat', layers: 'mtg_fd:rgb_geocolour', format: 'image/jpeg', transparent: false, version: '1.3.0', opacity: 0.88, tileSize: 512, attribution: 'Satellite © EUMETSAT', time: M.satTime() });
     map.createPane('mask').style.zIndex = 420;
     map.getPane('mask').style.pointerEvents = 'none';
     if (window.SS_BORDER) {
@@ -261,12 +265,15 @@
     [green, forest].forEach((l) => { if (!l) return; if (lush && !map.hasLayer(l)) l.addTo(map); if (!lush && map.hasLayer(l)) map.removeLayer(l); });
   };
   M.setLayer = function (name, on) {
-    const g = name === 'fog' ? fog : name === 'wind' ? wind : name === 'trails' ? trails : name === 'aval' ? avalG : name === 'stations' ? gStations : gWebcams;
+    const g = name === 'fog' ? fog : name === 'wind' ? wind : name === 'trails' ? trails : name === 'aval' ? avalG : name === 'winter' ? winterT : name === 'snowshoe' ? snowshoe : name === 'sat' ? sat : name === 'stations' ? gStations : gWebcams;
     if (on && !map.hasLayer(g)) g.addTo(map);
     if (!on && map.hasLayer(g)) map.removeLayer(g);
     if (name === 'webcams' && on && !gWebcams._built) buildWebcams();
   };
   /* avalanche danger regions, coloured by the official scale. list: [{geom, level, name, expected}] */
+  /* the newest complete Meteosat image: images arrive about 20 minutes after they are taken, every 10 minutes */
+  M.satTime = function () { const t = Math.floor((Date.now() - 25 * 60000) / 600000) * 600000; return new Date(t).toISOString().slice(0, 19) + 'Z'; };
+  M.refreshSat = function () { const t = M.satTime(); if (sat && sat.wmsParams.time !== t) sat.setParams({ time: t }); return Date.parse(t); };
   M.setAvalanche = function (list) {
     avalG.clearLayers();
     (list || []).forEach((r) => {

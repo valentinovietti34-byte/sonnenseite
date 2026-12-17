@@ -103,6 +103,13 @@
     return s + '</svg>';
   }
 
+  /* your saved places first, with a one-line sun summary each */
+  function savedStrip() {
+    const A = SS.app, ids = Object.keys(A.state.favs || {}).filter((id) => E.byId[id]);
+    if (!ids.length || A.state.favOnly) return '';
+    const items = ids.map((id) => { const p = E.byId[id], d = E.day(p.i, A.sel.dayStart, null); return { p: p, d: d }; }).sort((a, b) => b.d.sunAll - a.d.sunAll);
+    return '<div class="saved"><h3>' + ic('star') + 'Your places</h3><div class="saved-row">' + items.map((x) => '<button type="button" class="saved-it" data-id="' + x.p.id + '"><b>' + esc(x.p.n) + '</b><small><i class="cdot c-' + x.d.conf + '"></i>' + (x.d.known ? U.fmtSunHours(x.d.sunAll) + ' of sun' : '–') + '</small></button>').join('') + '</div></div>';
+  }
   /* Saturday and Sunday side by side: the best trip each day, and how the lowlands around home fare */
   function weekendCard(now) {
     const W = SS.app.weekend;
@@ -152,14 +159,15 @@
     if (best) {
       const tr = best.travel, lb = today ? E.leaveBy(best.day, tr.total, 60) : null;
       const leave = lb && lb.leave > now + 5 * 60000 ? ' · leave by ' + T.hm(Math.floor(lb.leave / 300000) * 300000) : '';
-      bb = '<button type="button" class="bestbet sign" data-id="' + best.p.id + '"><span class="sign-dest"><b>' + esc(best.p.n) + '</b><small>' + U.fmtAlt(best.p.e) + ' · ' + U.fmtSunHours(best.sunMin) + ' of sun' + (today ? ' after you arrive' : '') + (best.day.fogBelowHours ? ' · above the fog' : '') + leave + '</small></span>' + (tr.total === tr.total ? '<span class="sign-time">' + U.fmtDur(tr.total) + '</span>' : '') + '</button>';
+      const wm = E.warmerThanHome(best.p, A.home, h), warmTxt = wm >= 3 ? ' · ' + Math.round(wm) + '° warmer' : '';
+      bb = '<button type="button" class="bestbet sign" data-id="' + best.p.id + '"><span class="sign-dest"><b>' + esc(best.p.n) + '</b><small>' + U.fmtAlt(best.p.e) + ' · ' + U.fmtSunHours(best.sunMin) + ' of sun' + (today ? ' after you arrive' : '') + (best.day.fogBelowHours ? ' · above the fog' : '') + warmTxt + leave + '</small></span>' + (tr.total === tr.total ? '<span class="sign-time">' + U.fmtDur(tr.total) + '</span>' : '') + '</button>';
     } else if (rows.length) {
       bb = '<div class="bestbet nosun">' + ic('cloud') + '<span><b>No real sunshine within reach ' + (today ? 'for the rest of today' : 'that day') + '</b><small>Try another day, or raise the travel limit in Filters.</small></span></div>';
     }
     const T1 = A.tomorrow;
     const tm = T1 && today ? '<button type="button" class="tomorrow" data-day="' + T1.dayStart + '">' + ic('sun') + '<span><b>Tomorrow: ' + esc(T1.p.n) + '</b><small>' + CONF[T1.conf] + ' · about ' + U.fmtSunHours(T1.sunMin) + ' of sun' + (T1.total === T1.total ? ' · ' + U.fmtDur(T1.total) + ' away' : '') + '</small></span><span class="go">Show</span></button>' : '';
     box.innerHTML = '<div class="brief-head"><div class="eyebrow">' + (E.fc.archive ? 'Replay of ' + esc(T.dateLong(A.sel.atMs)) : live ? 'Right now' : 'Forecast') + ' · ' + esc(A.home.name) + ' ' + U.fmtAlt(A.home.ele) + '</div><h2>' + esc(head) + '</h2><p>' + sub + '</p>'
-      + (measured ? '<p class="measured"><span class="dot"></span><span>' + measured + '</span></p>' : '') + '</div>' + ladderSvg(rows, prof, A.sel.dayStart) + bb + tm + weekendCard(now);
+      + (measured ? '<p class="measured"><span class="dot"></span><span>' + measured + '</span></p>' : '') + '</div>' + ladderSvg(rows, prof, A.sel.dayStart) + bb + tm + savedStrip() + weekendCard(now);
   };
 
   /* ------------------------------------------------------------------ list */
@@ -185,6 +193,7 @@
       const cr = today ? E.camResult(E.bestCam(p)) : null;
       if (cr && cr.ts && Date.now() - cr.ts < 50 * 60000 && CAMWORD[cr.state]) tags.push('<span class="tag t-cam-' + cr.state + '">' + ic('cam') + 'Webcam ' + T.hm(cr.ts) + ': ' + CAMWORD[cr.state] + '</span>');
       if (today && E.obs && !E.fc.archive) { const s = E.nearestStation(p.la, p.lo, p.e, 6, 150); if (s && s.canSee && s.sun >= 7) tags.push('<span class="tag t-meas">Measured sunny nearby</span>'); }
+      if (r.day.conf !== 'unlikely' && E.sunsetView(p, A.sel.dayStart)) tags.push('<span class="tag t-eve">' + ic('sun') + 'Sunset view</span>');
       if (A.state.favs[p.id]) tags.push('<span class="tag">' + ic('star') + 'Saved</span>');
       const lead = tags.shift(), shown3 = [lead].concat(tags.filter((t) => t.indexOf('t-warn') >= 0), tags.filter((t) => t.indexOf('t-warn') < 0)).slice(0, 3);
       tags.length = 0; shown3.forEach((t) => tags.push(t));
@@ -200,7 +209,8 @@
   };
 
   UI.renderLegend = function () {
-    $('#legend').innerHTML = '<b>Sunshine at ' + esc(T.hm(SS.app.sel.atMs)) + '</b><div class="bar" style="background:linear-gradient(90deg,' + [0, 0.18, 0.36, 0.54, 0.72, 0.9].map(U.sunColor).join(',') + ')"></div><div class="ends"><span>none</span><span>full sun</span></div>';
+    const satOn = SS.app && SS.app.state.layers.sat;
+    $('#legend').innerHTML = (satOn ? '<div class="satnote">Satellite image ' + esc(T.hm(SS.map.refreshSat())) + '</div>' : '') + '<b>Sunshine at ' + esc(T.hm(SS.app.sel.atMs)) + '</b><div class="bar" style="background:linear-gradient(90deg,' + [0, 0.18, 0.36, 0.54, 0.72, 0.9].map(U.sunColor).join(',') + ')"></div><div class="ends"><span>none</span><span>full sun</span></div>';
   };
   UI.renderCredits = function () {
     const fc = E.fc;
@@ -243,6 +253,17 @@
     return s + '</svg>';
   }
 
+  const FOODK = { restaurant: 'Restaurant', cafe: 'Café', hut: 'Mountain hut' };
+  function fillFood(p) {
+    E.food(p).then((list) => {
+      const box = document.getElementById('food');
+      if (!box || box.dataset.id !== p.id) return;
+      box.innerHTML = list.length ? '<ul class="food">' + list.map((f) => '<li><b>' + esc(f.n) + '</b><small>' + FOODK[f.k] + ' · ' + (f.d < 1 && U.units() !== 'imperial' ? Math.max(10, Math.round(f.d * 100) * 10) + ' m' : U.fmtDist(f.d)) + ' away' + (f.oh ? ' · <span class="oh">' + esc(f.oh) + '</span>' : '') + '</small>'
+        + (f.w ? '<a href="' + esc(/^https?:/.test(f.w) ? f.w : 'https://' + f.w) + '" target="_blank" rel="noopener">Website</a>' : '') + (f.ph ? '<a href="tel:' + esc(f.ph.replace(/\s/g, '')) + '">Call</a>' : '') + '</li>').join('') + '</ul><p class="muted small" style="margin:8px 0 0">From OpenStreetMap. Opening hours change in winter: call ahead.</p>'
+        : '<p class="muted small">No restaurant or hut is mapped close by. Bring a snack.</p>';
+    }).catch(() => { const box = document.getElementById('food'); if (box && box.dataset.id === p.id) box.innerHTML = '<p class="muted small">Could not load places to eat right now.</p>'; });
+  }
+
   UI.openPlace = function (id) {
     const A = SS.app, p = E.byId[id], sh = $('#sheet');
     if (!p) return;
@@ -251,6 +272,7 @@
     const tr = E.travel(p, dayStart), d = E.day(p.i, dayStart, null), o = E.hour(p.i, E.hourIndex(A.sel.atMs)) || { state: 'nodata' };
     const closed = E.isClosedSeason(p, dayStart), curH = T.hour(A.sel.atMs), fav = !!A.state.favs[p.id];
     const win = d.window, nav = p.nav || [p.la, p.lo, p.n], sp = E.sunSpan(d);
+    const warm = E.warmerThanHome(p, A.home, E.hourIndex(A.sel.atMs)), ev = E.sunsetView(p, dayStart), fs = E.fogStat(p);
     /* when to set off: an hour of sun before it goes, after the trip there */
     let leaveTxt = null;
     if (today && sp && tr.total === tr.total && sp.b > now) {
@@ -259,6 +281,7 @@
       else if (arrive < sp.b - 15 * 60000) leaveTxt = ['Leave now', 'for ' + U.fmtDur((sp.b - arrive) / 60000) + ' of sun'];
     }
     let h = '<div class="sheet-bar"><button type="button" class="iconbtn" data-act="close" aria-label="Back to the list">' + ic('back') + '</button><h2>' + esc(p.n) + '</h2>'
+      + '<button type="button" class="iconbtn" data-act="share" aria-label="Share this place">' + ic('share') + '</button>'
       + '<button type="button" class="iconbtn" data-act="fav" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Remove from saved places' : 'Save this place') + '">' + ic(fav ? 'star' : 'star-o') + '</button></div><div class="sheet-body">';
     /* hero */
     h += '<div class="card"><div class="hero"><span class="badge-sun" style="background:' + stateBg(o) + '">' + ic(stateIcon(o)) + '</span><div><h2>' + esc(p.n) + '</h2><div class="sub">' + U.fmtAlt(p.e) + ' · ' + KIND[p.k] + ' · ' + esc(p.c) + ' · ' + esc(p.r) + '</div></div>'
@@ -270,6 +293,9 @@
       + '<div class="fact"><small>Temperature</small><b>' + (d.tMin === d.tMin ? U.fmtTemp(d.tMin) + ' to ' + U.fmtTemp(d.tMax) : '–') + '</b></div>'
       + '<div class="fact"><small>Wind</small><b>' + (typeof o.wind === 'number' && o.wind === o.wind ? '<svg class="ic warrow" style="transform:rotate(' + Math.round(o.wdir + 180) + 'deg)" aria-hidden="true"><use href="#i-wind"/></svg>' + U.fmtWind(o.wind) + ' from ' + U.compass(o.wdir) : '–') + '</b></div>'
       + '<div class="fact"><small>Strongest gusts</small><b>' + U.fmtWind(d.gust) + '</b></div>'
+      + (warm >= 2 ? '<div class="fact"><small>Warmer than ' + esc(A.home.name) + '</small><b>+' + Math.round(warm) + '°</b></div>' : '')
+      + (ev ? '<div class="fact"><small>Evening light</small><b>' + T.hm(ev.a) + '–' + T.hm(ev.b) + '</b></div>' : '')
+      + (fs ? '<div class="fact" title="Share of ' + fs.days + ' days with fog over the Swiss Plateau, October to February ' + fs.from + '–' + fs.to + ', with at least two hours of sun, from MeteoSwiss stations at a similar height nearby"><small>Sunny on fog days</small><b>' + fs.pct + '% <span class="muted small">since ' + fs.from + '</span></b></div>' : '')
       + (o.feels === o.feels && o.temp === o.temp && o.temp - o.feels >= 2 ? '<div class="fact"><small>Feels like</small><b>' + U.fmtTemp(o.feels) + '</b></div>' : '')
       + (o.snow === o.snow && o.snow > 0.02 ? '<div class="fact"><small>Snow depth</small><b>' + (U.units() === 'imperial' ? Math.round(o.snow * 39.37) + ' in' : Math.round(o.snow * 100) + ' cm') + '</b></div>' : '') + '</div></div>';
     if (closed) h += '<div class="note warn">' + ic('warn') + '<span>The lift or road to ' + esc(p.n) + ' is usually closed in winter. Check the operator before you go.</span></div>';
@@ -287,7 +313,8 @@
         + '<a href="' + url + '" target="_blank" rel="noopener">Full SLF bulletin</a></span></div>';
     }
     if (d.hours.some((x) => x.lifted && x.up > 0)) h += '<div class="note">' + ic('fog') + '<span>This spot is close to the top of the fog. The weather model places it inside the fog, but ground at this height nearby is forecast clear, so it is shown as sunny. A look at the webcam settles it.</span></div>';
-    if (p.t) h += '<div class="note">' + ic('pin') + '<span>' + esc(p.t) + '</span></div>';
+    const tip = SS.i18n && SS.i18n.lang === 'de' && window.SS_TIPS_DE && SS_TIPS_DE[p.id] ? SS_TIPS_DE[p.id] : p.t;
+    if (tip) h += '<div class="note">' + ic('pin') + '<span>' + esc(tip) + '</span></div>';
     /* hours */
     h += '<div class="card"><h3>Hour by hour <small>' + esc(T.date(dayStart + 43200000)) + '</small></h3><div class="hours">' + d.hours.map((x, k) => cell(x, k === curH)).join('') + '</div>'
       + '<div class="hourscale">' + [0, 3, 6, 9, 12, 15, 18, 21].map((x) => '<span>' + x + '</span>').join('') + '</div>'
@@ -312,6 +339,8 @@
       }).join('') + '</div>' + (cams.some((w) => w.p === 'roundshot' && w.i) ? '<p class="muted small" style="margin:8px 0 0">Labels on the pictures come from an automatic check of the latest image: <b>Blue sky</b> or <b>Fog or cloud</b>. When the check cannot tell, there is no label.</p>' : '') + '<div id="camview"></div>';
     } else h += '<p class="muted small">No webcam in the built-in directory near this place.</p>';
     h += '<div class="btns" style="margin-top:10px"><a class="btn" href="https://www.google.com/search?q=' + encodeURIComponent('webcam ' + p.n) + '" target="_blank" rel="noopener">' + ic('ext') + 'Search more webcams</a></div></div>';
+    /* places to eat */
+    h += '<div class="card"><h3>' + ic('food') + 'Food and huts <small>within ' + (p.k === 'town' ? '600 m' : '1.5 km') + '</small></h3><div id="food" data-id="' + p.id + '"><p class="muted small">Loading from OpenStreetMap…</p></div></div>';
     /* getting there */
     const origin = A.home.gps ? '' : '&origin=' + A.home.lat.toFixed(5) + ',' + A.home.lon.toFixed(5);
     const lv = U.wgsToLv95(p.la, p.lo);
@@ -334,7 +363,7 @@
       if (s) h += '<div class="card"><h3>Measured nearby <small>' + T.hm(s.ts || E.obs.ts) + '</small></h3><p style="margin:0">' + esc(s.n) + ' (' + U.fmtAlt(s.e) + ', ' + U.fmtDist(s.dist) + ' away): '
         + (s.sun == null ? '' : s.canSee ? '<b>' + Math.round(s.sun) + ' of the last 10 minutes sunny</b>' : 'the sun is not visible from the station right now') + (s.t != null ? ', ' + U.fmtTemp(s.t) : '') + (s.rh != null ? ', ' + Math.round(s.rh) + '% humidity' : '') + (s.w != null ? ', wind ' + U.fmtWind(s.w) + (s.wd != null ? ' from ' + U.compass(s.wd) : '') : '') + '.</p></div>';
     }
-    sh.innerHTML = h + '</div>';
+    sh.innerHTML = h + '</div>'; fillFood(p);
     sh.hidden = false; sh.scrollTop = 0;
     sh._cams = cams;
   };

@@ -773,5 +773,75 @@
     return a ? Object.assign({ region: r.name }, a) : null;
   };
 
+  /* ------------------------------------------------------------------ warm air above the fog */
+  E.warmerThanHome = function (p, home, h) {
+    const o = E.hour(p.i, h), est = E.atPoint(home.lat, home.lon, home.ele, h);
+    if (!o || !est || !(o.temp === o.temp) || !(est.temp === est.temp)) return NaN;
+    return o.temp - est.temp;
+  };
+
+  /* ------------------------------------------------------------------ evening light */
+  /* the stretch before the sun goes behind the skyline or sets while it is low (under 6 degrees) and warm-coloured */
+  E.eveningLight = function (p, dayStart) {
+    let a = null, b = null;
+    for (let t = dayStart + 12 * 3600000; t < dayStart + 22 * 3600000; t += 120000) {
+      const q = Sun.position(t, p.la, p.lo), vis = q.alt > Math.max(Sun.horizonAt(p.hzArr, q.az), 0);
+      if (vis) { b = t; if (q.alt < 6 && a == null) a = t; }
+    }
+    if (a == null || b == null || b - a < 15 * 60000) return null;
+    return { a: a, b: b + 120000 };
+  };
+  E.sunsetView = function (p, dayStart) {
+    const ev = E.eveningLight(p, dayStart);
+    if (!ev) return null;
+    const o = E.hour(p.i, E.hourIndex(ev.b - 30 * 60000));
+    return o && o.sun === o.sun && o.state !== 'nodata' && (o.sun >= 0.4 || (o.terr < 0.5 && o.leff < 0.3 && o.mid < 0.5)) ? ev : null;
+  };
+
+  /* ------------------------------------------------------------------ how often sunny on fog days (MeteoSwiss climate) */
+  E.fogStat = (p) => { const F = window.SS_FOGSTATS; return F && F.p[p.id] != null ? { pct: F.p[p.id], days: F.days, from: F.from, to: F.to } : null; };
+
+  /* ------------------------------------------------------------------ mountain passes closed in winter */
+  /* summit points of roads that are usually closed from about November to May. The tunnels (Gotthard, San Bernardino,
+     Great St Bernard) stay open and run well away from these points. */
+  E.PASSES = [
+    ['Klausen Pass', 46.8687, 8.8545], ['Furka Pass', 46.5726, 8.4150], ['Grimsel Pass', 46.5614, 8.3378], ['Susten Pass', 46.7296, 8.4471],
+    ['Nufenen Pass', 46.4775, 8.3876], ['Gotthard Pass road', 46.5592, 8.5614], ['Oberalp Pass road', 46.6589, 8.6710], ['San Bernardino Pass road', 46.4958, 9.1700],
+    ['Albula Pass', 46.5807, 9.8378], ['Splügen Pass', 46.5059, 9.3305], ['Umbrail Pass', 46.5414, 10.4344], ['Great St Bernard Pass road', 45.8689, 7.1708],
+    ['Pragel Pass', 47.0247, 8.9010], ['Col de la Croix', 46.3247, 7.1336],
+  ];
+  E.closedPassesOn = function (line, ms) {
+    if ([11, 12, 1, 2, 3, 4, 5].indexOf(T.month(ms)) < 0) return [];
+    return E.PASSES.filter((ps) => line.some((c) => Math.abs(c[0] - ps[1]) < 0.02 && Math.abs(c[1] - ps[2]) < 0.03 && U.haversine(c[0], c[1], ps[1], ps[2]) < 0.9)).map((ps) => ps[0]);
+  };
+
+  /* ------------------------------------------------------------------ places to eat (OpenStreetMap via Overpass) */
+  const FOOD_EP = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  const foodMem = {};
+  E.food = async function (p) {
+    if (foodMem[p.id]) return foodMem[p.id];
+    const key = 'ss.food.' + p.id, c = U.load(key, null);
+    if (c && Date.now() - c.t < 7 * 86400000) return (foodMem[p.id] = c.list);
+    const r = p.k === 'town' ? 600 : 1500, ll = p.la + ',' + p.lo;
+    const q = '[out:json][timeout:20];(nwr(around:' + r + ',' + ll + ')["amenity"~"^(restaurant|cafe)$"]["name"];nwr(around:2500,' + ll + ')["tourism"="alpine_hut"]["name"];);out center tags 60;';
+    let data = null, err = null;
+    for (const ep of FOOD_EP) {
+      try {
+        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+        const res = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
+        clearTimeout(tm);
+        if (res.ok) { data = await res.json(); break; }
+        err = new Error('HTTP ' + res.status);
+      } catch (e) { err = e; }
+    }
+    if (!data) throw err || new Error('No answer');
+    const list = (data.elements || []).map((e) => {
+      const la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon, t = e.tags || {};
+      return { n: t.name, k: t.tourism === 'alpine_hut' ? 'hut' : t.amenity, d: la != null ? U.haversine(p.la, p.lo, la, lo) : NaN, oh: t.opening_hours || '', w: t.website || t['contact:website'] || '', ph: t.phone || t['contact:phone'] || '', ele: +t.ele || null };
+    }).filter((x) => x.n && x.d === x.d).sort((a, b) => a.d - b.d).slice(0, 8);
+    U.save(key, { t: Date.now(), list: list });
+    return (foodMem[p.id] = list);
+  };
+
   E.clearCaches = function () { U.drop(FC_KEY); U.drop('ss.drive.v1'); };
 })();
