@@ -26,16 +26,11 @@
   };
 
   const stateIcon = (o) => (!o || o.state === 'nodata' ? 'cloud' : o.state === 'night' ? 'moon' : o.state === 'shade' ? 'shade' : o.sun >= 0.4 ? 'sun' : o.leff >= 0.6 ? 'fog' : 'cloud');
-  const stateBg = (o) => (!o || o.state === 'nodata' ? '#c9d1d8' : o.state === 'night' ? 'var(--night)' : o.state === 'shade' ? 'var(--shade)' : U.sunColor(o.sun));
+  const stateBg = (o) => (!o || o.state === 'nodata' ? '#d4ccbf' : o.state === 'night' ? 'var(--night)' : o.state === 'shade' ? 'var(--shade)' : U.sunColor(o.sun));
   const cell = (o, cur) => {
     const cls = (o.state === 'night' ? 'ni' : o.state === 'shade' ? 'sh' : o.state === 'nodata' ? 'na' : '') + (cur ? ' cur' : '');
     return '<i' + (cls ? ' class="' + cls.trim() + '"' : '') + (cls.indexOf('n') === 0 || cls.indexOf('sh') === 0 ? '' : ' style="background:' + U.sunColor(o.sun) + '"') + '></i>';
   };
-  function accessText(p, tr) {
-    const drive = (tr.exact ? '' : '~') + U.fmtDur(tr.drive);
-    if (p.a.length === 3) return drive + ' + ' + p.a[2] + ' min ' + ACCESS[p.a[0]];
-    return drive + (p.a[0] === 'train' ? ' by car' : ' by car');
-  }
   /* daylight hours (local) for the strip, from the flat-horizon sunrise and sunset at the starting point */
   function lightRange(dayStart) {
     const h = SS.app.home, w = Sun.dayWindow(flatHz, dayStart, h.lat, h.lon);
@@ -83,7 +78,7 @@
     for (let z = Math.ceil((zMin + 1) / 500) * 500; z <= zMax; z += 500) s += '<line class="axis" x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(z) + '" y2="' + Y(z) + '" stroke-dasharray="2 4"/><text x="' + (x0 - 5) + '" y="' + (Y(z) + 3.5) + '" text-anchor="end">' + esc(U.units() === 'imperial' ? Math.round(z * 3.28084 / 100) * 100 : z) + '</text>';
     const stepT = maxT > 150 ? 60 : 30;
     for (let m = stepT; m <= maxT; m += stepT) s += '<text x="' + X(m) + '" y="' + (y1 + 13) + '" text-anchor="' + (m + stepT > maxT && X(m) > x1 - 22 ? 'end' : 'middle') + '">' + (m % 60 === 0 ? m / 60 + ' h' : m + ' min') + '</text>';
-    s += '<text x="' + x0 + '" y="' + (H - 4) + '">Travel time from ' + esc(A.home.name) + ' →</text><text x="' + x0 + '" y="' + (y0 - 4) + '">' + (U.units() === 'imperial' ? 'ft' : 'm') + '</text>';
+    s += '<text x="' + x0 + '" y="' + (H - 4) + '">Travel time →</text><text x="' + x0 + '" y="' + (y0 - 4) + '">' + (U.units() === 'imperial' ? 'ft' : 'm') + '</text>';
     /* points: low sun first so sunny dots end up on top */
     const order = pts.slice().sort((a, b) => (a.now ? a.now.sun || 0 : 0) - (b.now ? b.now.sun || 0 : 0));
     order.forEach((r) => {
@@ -108,7 +103,7 @@
     const A = SS.app, ids = Object.keys(A.state.favs || {}).filter((id) => E.byId[id]);
     if (!ids.length || A.state.favOnly) return '';
     const items = ids.map((id) => { const p = E.byId[id], d = E.day(p.i, A.sel.dayStart, null); return { p: p, d: d }; }).sort((a, b) => b.d.sunAll - a.d.sunAll);
-    return '<div class="saved"><h3>' + ic('star') + 'Your places</h3><div class="saved-row">' + items.map((x) => '<button type="button" class="saved-it" data-id="' + x.p.id + '"><b>' + esc(x.p.n) + '</b><small><i class="cdot c-' + x.d.conf + '"></i>' + (x.d.known ? U.fmtSunHours(x.d.sunAll) + ' of sun' : '–') + '</small></button>').join('') + '</div></div>';
+    return '<div class="saved"><h3>' + ic('star') + 'Your places</h3><div class="saved-row">' + items.map((x) => '<button type="button" class="saved-it" data-id="' + x.p.id + '"><b>' + esc(x.p.n) + '</b><small><i class="cdot c-' + x.d.conf + '"></i>' + (x.d.known ? U.fmtSunHours(x.d.sunAll) : '–') + '</small></button>').join('') + '</div></div>';
   }
   /* Saturday and Sunday side by side: the best trip each day, and how the lowlands around home fare */
   function weekendCard(now) {
@@ -119,7 +114,7 @@
       const b = w.best, lab = T.dayStart(now) === w.dayStart ? 'Today' : WD[w.wd] || T.dayLabel(w.dayStart + 43200000, now);
       const home = w.homeSun === w.homeSun ? (w.homeSun >= 180 ? 'Sunny at home too' : w.homeSun >= 60 ? 'Some sun at home' : 'Grey at home') : '';
       return b
-        ? '<button type="button" class="we-day" data-day="' + w.dayStart + '" data-open="' + b.p.id + '"><span class="we-lab">' + esc(lab) + ' <small>' + esc(T.date(w.dayStart + 43200000).replace(/^\w+ /, '')) + '</small></span><b>' + esc(b.p.n) + '</b><small>' + U.fmtSunHours(b.sunMin) + ' of sun · ' + CONF[b.day.conf] + (b.travel.total === b.travel.total ? ' · ' + U.fmtDur(b.travel.total) : '') + '</small>' + '</button>'
+        ? '<button type="button" class="we-day" data-day="' + w.dayStart + '" data-open="' + b.p.id + '"><span class="we-lab">' + esc(lab) + ' <small>' + esc(T.date(w.dayStart + 43200000).replace(/^\w+ /, '')) + '</small></span><b>' + esc(b.p.n) + '</b><small>'+'\u2600\uFE0E '+ U.fmtSunHours(b.sunMin) + (b.travel.total === b.travel.total ? ' · ' + U.fmtDur(b.travel.total) : '') + '</small>' + '</button>'
         : '<button type="button" class="we-day none" data-day="' + w.dayStart + '"><span class="we-lab">' + esc(lab) + '</span><b>No clear sunny trip</b><small>' + (home || 'Check again closer to the day') + '</small></button>';
     }).join('') + '</div></div>';
   }
@@ -136,9 +131,8 @@
     const under = prof.state === 'fog' && A.home.ele < prof.top;
     const range = (pr) => (U.fmtAltRound(pr.lo) === U.fmtAltRound(pr.hi) ? U.fmtAltRound(pr.lo) : U.fmtAltRound(pr.lo).replace(/ (m|ft)$/, '') + '–' + U.fmtAltRound(pr.hi));
     if (prof.state === 'fog') {
-      head = 'Fog up to about ' + U.fmtAltRound(prof.top);
+      head = 'Fog up to ~' + U.fmtAltRound(prof.top);
       chips.push('<span class="bchip ' + (under ? 'b-under' : 'b-above') + '">' + ic(under ? 'fog' : 'sun') + (under ? 'You are in it' : 'You are above it') + '</span>');
-      chips.push('<span class="bchip">Top ' + range(prof) + '</span>');
       /* fog trend: compare with three hours later */
       const h3 = h + 3, p3 = h3 < E.fc.n ? E.profile(A.home.lat, A.home.lon, h3) : null, t3 = T.hm(A.sel.atMs + 3 * 3600000);
       if (p3 && p3.state === 'fog') {
@@ -147,7 +141,7 @@
       } else if (p3 && (p3.state === 'clear' || p3.state === 'patchy')) chips.push('<span class="bchip b-trend">↗ Breaking up by ' + t3 + '</span>');
     } else if (prof.state === 'deck') {
       head = 'Low cloud at every height';
-      chips.push('<span class="bchip">No gap up to ' + U.fmtAltRound(prof.lo) + '</span>', '<span class="bchip">Look further away</span>');
+      chips.push('<span class="bchip">Look further away</span>');
     } else if (prof.state === 'patchy') {
       head = 'Patchy low cloud';
       chips.push('<span class="bchip">Sun and grey take turns</span>');
@@ -165,13 +159,12 @@
     if (best) {
       const tr = best.travel, lb = today ? E.leaveBy(best.day, tr.total, 60) : null;
       const leave = lb && lb.leave > now + 5 * 60000 ? ' · leave by ' + T.hm(Math.floor(lb.leave / 300000) * 300000) : '';
-      const wm = E.warmerThanHome(best.p, A.home, h), warmTxt = wm >= 3 ? ' · ' + Math.round(wm) + '° warmer' : '';
-      bb = '<button type="button" class="bestbet sign" data-id="' + best.p.id + '"><span class="sign-dest"><b>' + esc(best.p.n) + '</b><small>' + U.fmtAlt(best.p.e) + ' · ' + U.fmtSunHours(best.sunMin) + ' of sun' + warmTxt + leave + '</small></span>' + (tr.total === tr.total ? '<span class="sign-time">' + U.fmtDur(tr.total) + '</span>' : '') + '</button>';
+      bb = '<button type="button" class="bestbet sign" data-id="' + best.p.id + '"><span class="sign-dest"><b>' + esc(best.p.n) + '</b><small>' + U.fmtAlt(best.p.e) + ' · '+'\u2600\uFE0E '+ U.fmtSunHours(best.sunMin) + leave + '</small></span>' + (tr.total === tr.total ? '<span class="sign-time">' + U.fmtDur(tr.total) + '</span>' : '') + '</button>';
     } else if (rows.length) {
-      bb = '<div class="bestbet nosun">' + ic('cloud') + '<span><b>No sun within reach ' + (today ? 'today' : 'that day') + '</b><small>Try another day</small></span></div>';
+      bb = '<div class="bestbet nosun">' + ic('cloud') + '<span><b>No sun within reach ' + (today ? 'today' : 'that day') + '</b></span></div>';
     }
     const T1 = A.tomorrow;
-    const tm = T1 && today ? '<button type="button" class="tomorrow" data-day="' + T1.dayStart + '">' + ic('sun') + '<span><b>Tomorrow: ' + esc(T1.p.n) + '</b><small>' + CONF[T1.conf] + ' · about ' + U.fmtSunHours(T1.sunMin) + ' of sun' + (T1.total === T1.total ? ' · ' + U.fmtDur(T1.total) + ' away' : '') + '</small></span><span class="go">Show</span></button>' : '';
+    const tm = T1 && today ? '<button type="button" class="tomorrow" data-day="' + T1.dayStart + '">' + ic('sun') + '<span><b>Tomorrow: ' + esc(T1.p.n) + '</b><small>'+'\u2600\uFE0E '+ U.fmtSunHours(T1.sunMin) + (T1.total === T1.total ? ' · ' + U.fmtDur(T1.total) : '') + '</small></span><span class="go">Show</span></button>' : '';
     box.innerHTML = '<div class="brief-head"><div class="eyebrow">' + (E.fc.archive ? 'Replay of ' + esc(T.dateLong(A.sel.atMs)) : live ? 'Right now' : 'Forecast') + ' · ' + esc(A.home.name) + ' ' + U.fmtAlt(A.home.ele) + '</div><h2>' + esc(head) + '</h2>' + (chips.length ? '<div class="bchips">' + chips.join('') + '</div>' : '') + '</div>' + ladderSvg(rows, prof, A.sel.dayStart) + bb + tm + savedStrip() + weekendCard(now);
   };
 
@@ -254,7 +247,6 @@
     const now = E.now();
     if (T.dayStart(now) === dayStart) { const q = Sun.position(now, p.la, p.lo); if (q.alt > 0 && q.az >= A0 && q.az <= A1) s += '<circle cx="' + X(q.az).toFixed(1) + '" cy="' + Y(q.alt).toFixed(1) + '" r="6" fill="var(--sun)" stroke="var(--surface)" stroke-width="2"/>'; }
     [['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270]].forEach((c) => { s += '<text x="' + X(c[1]) + '" y="' + (y1 + 14) + '" text-anchor="middle">' + c[0] + '</text>'; });
-    s += '<text x="' + x1 + '" y="' + (H - 3) + '" text-anchor="end">dashed: 21 June and 21 December</text>';
     return s + '</svg>';
   }
 
@@ -268,7 +260,7 @@
     let s = '<svg class="sunclock" viewBox="-8 -8 166 166" role="img" aria-label="Sun through the day: about ' + U.fmtSunHours(d.sunAll) + '">';
     s += '<circle cx="' + C + '" cy="' + C + '" r="' + R + '" fill="none" stroke="var(--line)" stroke-width="' + W + '" opacity=".5"/>';
     d.hours.forEach((o, k) => {
-      const col = o.state === 'night' ? 'var(--night)' : o.state === 'shade' ? 'var(--shade)' : o.state === 'nodata' ? '#c9d1d8' : U.sunColor(o.sun);
+      const col = o.state === 'night' ? 'var(--night)' : o.state === 'shade' ? 'var(--shade)' : o.state === 'nodata' ? '#d4ccbf' : U.sunColor(o.sun);
       s += '<path d="' + arc(R, ang(k) + 0.012, ang(k + 1) - 0.012) + '" stroke="' + col + '" stroke-width="' + W + '" fill="none"/>';
     });
     if (win && win.first != null) s += '<path d="' + arc(R2, ang((win.first - dayStart) / 3600000), ang((win.last - dayStart) / 3600000)) + '" stroke="var(--sun)" stroke-width="3" stroke-linecap="round" fill="none" opacity=".75"><title>Terrain lets the sun in ' + T.hm(win.first) + '–' + T.hm(win.last) + '</title></path>';
@@ -284,9 +276,9 @@
     E.food(p).then((list) => {
       const box = document.getElementById('food');
       if (!box || box.dataset.id !== p.id) return;
-      box.innerHTML = list.length ? '<ul class="food">' + list.map((f) => '<li><b>' + esc(f.n) + '</b><small>' + FOODK[f.k] + ' · ' + (f.d < 1 && U.units() !== 'imperial' ? Math.max(10, Math.round(f.d * 100) * 10) + ' m' : U.fmtDist(f.d)) + ' away' + (f.oh ? ' · <span class="oh">' + esc(f.oh) + '</span>' : '') + '</small>'
+      box.innerHTML = list.length ? '<ul class="food">' + list.map((f) => '<li><b>' + esc(f.n) + '</b><small>' + (f.d < 1 && U.units() !== 'imperial' ? Math.max(10, Math.round(f.d * 100) * 10) + ' m' : U.fmtDist(f.d)) + (f.oh ? ' · <span class="oh">' + esc(f.oh) + '</span>' : '') + '</small>'
         + (f.w ? '<a href="' + esc(/^https?:/.test(f.w) ? f.w : 'https://' + f.w) + '" target="_blank" rel="noopener">Website</a>' : '') + (f.ph ? '<a href="tel:' + esc(f.ph.replace(/\s/g, '')) + '">Call</a>' : '') + '</li>').join('') + '</ul>'
-        : '<p class="muted small">No restaurant or hut is mapped close by. Bring a snack.</p>';
+        : '<p class="muted small">Nothing nearby</p>';
     }).catch(() => { const box = document.getElementById('food'); if (box && box.dataset.id === p.id) box.innerHTML = '<p class="muted small">Could not load places to eat right now.</p>'; });
   }
 
@@ -332,7 +324,6 @@
       const lf = E.liftFor(p, dayStart), dd = esc(T.date(dayStart + 43200000));
       if (lf && lf.n === 0) h += '<div class="note warn">' + ic('warn') + '<span>No lift departures on ' + dd + '</span></div>';
       else if (lf && lf.n > 0) h += '<div class="note">' + ic('cable') + '<span>Lift running · last <b>' + T.hm(lf.last) + '</b></span></div>';
-      else if (!lf) h += '<div class="note">' + ic('cable') + '<span>Checking the lift…</span></div>';
     }
     if (E.avalMatters(p) && !E.fc.archive) {
       const av = E.avalFor(p, dayStart), lang = SS.i18n && SS.i18n.lang === 'de' ? 'de' : 'en';
@@ -340,14 +331,12 @@
       if (av) h += '<div class="note av' + (av.level >= 3 ? ' warn' : '') + '"><span class="avlv" style="background:' + E.AV_COLOR[av.level] + '">' + av.level + '</span><span>Avalanche danger <b>' + E.AV_WORD[av.level].toLowerCase() + '</b>' + (av.expected ? ' (expected)' : '') + (av.level >= 3 ? ' · stay on marked trails' : '') + ' · <a href="' + url + '" target="_blank" rel="noopener">SLF</a></span></div>';
     }
     if (d.hours.some((x) => x.lifted && x.up > 0)) h += '<div class="note">' + ic('fog') + '<span>Right at the fog top: check the webcam</span></div>';
-    const tip = SS.i18n && SS.i18n.lang === 'de' && window.SS_TIPS_DE && SS_TIPS_DE[p.id] ? SS_TIPS_DE[p.id] : p.t;
-    if (tip) h += '<div class="note">' + ic('pin') + '<span>' + esc(tip) + '</span></div>';
     /* hours */
     h += '<div class="card"><h3>Hour by hour <small>' + esc(T.date(dayStart + 43200000)) + '</small></h3><div class="hours">' + d.hours.map((x, k) => cell(x, k === curH)).join('') + '</div>'
       + '<div class="hourscale">' + [0, 3, 6, 9, 12, 15, 18, 21].map((x) => '<span>' + x + '</span>').join('') + '</div>'
       + '<div class="temps">' + [0, 3, 6, 9, 12, 15, 18, 21].map((x) => '<span>' + U.fmtTemp(d.hours[x].temp) + '</span>').join('') + '</div>'
       + '<div class="winds" title="Wind (' + (U.units() === 'imperial' ? 'mph' : 'km/h') + ')">' + [0, 3, 6, 9, 12, 15, 18, 21].map((x) => { const w = d.hours[x]; return '<span>' + (typeof w.wind === 'number' && w.wind === w.wind ? '<svg class="ic warrow" style="transform:rotate(' + Math.round(w.wdir + 180) + 'deg)" aria-hidden="true"><use href="#i-wind"/></svg>' + Math.round(U.units() === 'imperial' ? w.wind * 0.621371 : w.wind) : '–') + '</span>'; }).join('') + '</div>'
-      + '<div class="key"><span><i style="background:' + U.sunColor(0.9) + '"></i>sun</span><span><i style="background:' + U.sunColor(0.35) + '"></i>some sun</span><span><i style="background:' + U.sunColor(0) + '"></i>cloud or fog</span><span><i class="sh"></i>sun behind mountains</span><span><i class="ni"></i>night</span></div></div>';
+      + '<div class="key"><span><i style="background:' + U.sunColor(0.9) + '"></i>sun</span><span><i style="background:' + U.sunColor(0.35) + '"></i>some sun</span><span><i style="background:' + U.sunColor(0) + '"></i>cloud or fog</span></div></div>';
     /* next days */
     const [ha, hb] = lightRange(dayStart);
     h += '<div class="card"><h3>Coming days</h3><div class="daysmini">' + E.days().map((ds) => {
@@ -361,19 +350,19 @@
     if (cams.length) {
       h += '<div class="cams">' + cams.map((w, k) => {
         const res = E.camResult(w), badge = res && res.ts && CAMWORD[res.state] ? '<span class="cambadge c-' + res.state + '">' + (res.state === 'blue' ? 'Blue sky' : 'Fog or cloud') + ' · ' + T.hm(res.ts) + '</span>' : '';
-        const inner = '<span class="camimg">' + (w.i ? '<img src="' + esc(w.i) + '" alt="Latest image: ' + esc(w.n) + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="ph">' + ic('cam') + '</span>') + badge + '</span><b>' + esc(w.n) + '</b><small>' + U.fmtAlt(w.e) + ' · ' + U.fmtDist(w.dist) + ' away</small>';
+        const inner = '<span class="camimg">' + (w.i ? '<img src="' + esc(w.i) + '" alt="Latest image: ' + esc(w.n) + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="ph">' + ic('cam') + '</span>') + badge + '</span><b>' + esc(w.n) + '</b><small>' + U.fmtDist(w.dist) + '</small>';
         return w.f ? '<button type="button" class="cam" data-cam="' + k + '">' + inner + '</button>' : '<a class="cam" href="' + esc(w.u) + '" target="_blank" rel="noopener">' + inner + '</a>';
       }).join('') + '</div>'  + '<div id="camview"></div>';
-    } else h += '<p class="muted small">No webcam in the built-in directory near this place.</p>';
+    } else h += '<p class="muted small">No webcam nearby</p>';
     h += '<a class="morelink" href="https://www.google.com/search?q=' + encodeURIComponent('webcam ' + p.n) + '" target="_blank" rel="noopener">More webcams ' + ic('ext') + '</a></div>';
     /* places to eat */
-    h += '<div class="card"><h3>' + ic('food') + 'Food and huts</h3><div id="food" data-id="' + p.id + '"><p class="muted small">Loading from OpenStreetMap…</p></div></div>';
+    h += '<div class="card"><h3>' + ic('food') + 'Food and huts</h3><div id="food" data-id="' + p.id + '"><p class="muted small">Loading…</p></div></div>';
     /* getting there */
     const origin = A.home.gps ? '' : '&origin=' + A.home.lat.toFixed(5) + ',' + A.home.lon.toFixed(5);
     const lv = U.wgsToLv95(p.la, p.lo);
-    const how = p.a.length === 3 ? accessText(p, tr).replace(' + ', ' by car + ') : 'by car';
-    h += '<div class="card"><h3>' + ic('go') + 'Getting there <small>from ' + esc(A.home.name) + '</small></h3>'
-      + '<div class="trip"><b>' + (tr.total === tr.total ? (tr.exact ? '' : '~') + U.fmtDur(tr.total) : '–') + '</b><span>' + how + (tr.km ? ' · ' + U.fmtDist(tr.km) : '') + '</span></div>'
+    const how = ic('car') + (tr.exact ? '' : '~') + U.fmtDur(tr.drive) + (p.a.length === 3 ? ' + ' + ic(p.a[0] === 'walk' ? 'walk' : p.a[0] === 'cable' ? 'cable' : 'train') + p.a[2] + ' min' : '');
+    h += '<div class="card"><h3>' + ic('go') + 'Getting there</h3>'
+      + '<div class="trip"><b>' + (tr.total === tr.total ? (tr.exact ? '' : '~') + U.fmtDur(tr.total) : '–') + '</b><span>' + how + '</span></div>'
       + '<div class="btns"><a class="btn primary" href="https://www.google.com/maps/dir/?api=1' + origin + '&destination=' + nav[0] + ',' + nav[1] + '&travelmode=driving" target="_blank" rel="noopener">' + ic('car') + 'Navigate</a>'
       + '<button type="button" class="btn" data-act="route">' + ic('map') + 'Route</button>'
       + (p.st ? '<button type="button" class="btn" data-act="conn">' + ic('train') + 'Trains</button>' : '') + '</div>'
@@ -385,7 +374,7 @@
       + (p.st ? '<p class="muted small">Stop: ' + esc(p.st) + '</p>' : '') + '</details><div id="conns"></div></div>';
     /* sun path */
     h += '<div class="card"><h3>' + ic('shade') + 'Sun and mountains <small>' + esc(T.date(dayStart + 43200000)) + '</small></h3>' + sunPathSvg(p, dayStart)
-      + '<p class="muted small" style="margin:8px 0 0">' + (win.first != null ? 'Sun clears the skyline ' + T.hm(win.first) + '–' + T.hm(win.last) : 'Sun stays behind the skyline') + '</p></div>';
+      + '</div>';
     /* measured nearby */
     if (E.obs && !E.fc.archive) {
       const s = E.nearestStation(p.la, p.lo, p.e, 15, 400);

@@ -3,10 +3,10 @@
 /* Identity: the fog line. Sun and open sky above, a soft white sea of fog below. Signal yellow, the colour of Swiss
    hiking signposts, marks where to go and nothing else. One typeface, Figtree: clean and open, weight carries the hierarchy. */
 :root {
-  --bg: #E7ECEF; --surface: #FFFFFF; --surface-2: #F1F4F6; --ink: #17242D; --muted: #56636E; --line: #D3DAE0;
-  --sun: #F6B000; --sign: #F6B000; --sign-ink: #17242D; --sun-ink: #6B4A00; --sun-soft: #FFEDB8;
-  --sky: #2F6FB3; --sky-top: #B9D6F2; --sky-low: #EAF2FA; --fog: #A3AFB9; --fogline: #C7D0D8; --fogline2: #E4E9EE; --fogsea: #FFFFFF;
-  --shade: #6F6A86; --night: #2A3947; --warn: #B4440C; --warn-bg: #FCEBDD; --good: #2E7D4F;
+  --bg: #F2EBE0; --surface: #FFFCF7; --surface-2: #F7F0E6; --ink: #2B231B; --muted: #685B4D; --line: #E3D7C6;
+  --sun: #F6B000; --sign: #F6B000; --sign-ink: #2B231B; --sun-ink: #6B4A00; --sun-soft: #FFEDB8;
+  --sky: #2F6FB3; --sky-top: #B9D6F2; --sky-low: #EAF2FA; --fog: #ADA69C; --fogline: #D4CCBF; --fogline2: #EBE4D9; --fogsea: #FFFDF8;
+  --shade: #6F6A86; --night: #2F2A33; --warn: #B4440C; --warn-bg: #FCEBDD; --good: #2E7D4F;
   --radius: 18px; --shadow: 0 6px 24px rgba(23, 36, 45, .16);
   --f-display: "Figtree", "Helvetica Neue", Arial, system-ui, sans-serif;
   --f-body: "Figtree", "Helvetica Neue", Arial, system-ui, sans-serif;
@@ -14,18 +14,18 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0E161B; --surface: #162027; --surface-2: #1C2830; --ink: #E9EFF2; --muted: #9AA8B2; --line: #26333B;
-    --sun: #F6B000; --sign: #F6B000; --sign-ink: #17242D; --sun-ink: #FFD98A; --sun-soft: #3A2E10;
-    --sky: #7DB3EE; --sky-top: #102438; --sky-low: #1B2C39; --fog: #6B7782; --fogline: #4A5863; --fogline2: #2F3B45; --fogsea: #48555F;
-    --shade: #9A93B8; --night: #0A1016; --warn: #FF9A62; --warn-bg: #3A2416; --good: #5CC98E;
+    --bg: #1A1612; --surface: #241F1A; --surface-2: #2D2721; --ink: #F3EDE4; --muted: #B4A898; --line: #3A322A;
+    --sun: #F6B000; --sign: #F6B000; --sign-ink: #2B231B; --sun-ink: #FFD98A; --sun-soft: #3A2E10;
+    --sky: #7DB3EE; --sky-top: #102438; --sky-low: #1B2C39; --fog: #7E756B; --fogline: #564D43; --fogline2: #352E27; --fogsea: #514940;
+    --shade: #9A93B8; --night: #0F0C0A; --warn: #FF9A62; --warn-bg: #3A2416; --good: #5CC98E;
     --shadow: 0 8px 28px rgba(0, 0, 0, .45); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0E161B; --surface: #162027; --surface-2: #1C2830; --ink: #E9EFF2; --muted: #9AA8B2; --line: #26333B;
-  --sun: #F6B000; --sign: #F6B000; --sign-ink: #17242D; --sun-ink: #FFD98A; --sun-soft: #3A2E10;
-  --sky: #7DB3EE; --sky-top: #102438; --sky-low: #1B2C39; --fog: #6B7782; --fogline: #4A5863; --fogline2: #2F3B45; --fogsea: #48555F;
-  --shade: #9A93B8; --night: #0A1016; --warn: #FF9A62; --warn-bg: #3A2416; --good: #5CC98E;
+  --bg: #1A1612; --surface: #241F1A; --surface-2: #2D2721; --ink: #F3EDE4; --muted: #B4A898; --line: #3A322A;
+  --sun: #F6B000; --sign: #F6B000; --sign-ink: #2B231B; --sun-ink: #FFD98A; --sun-soft: #3A2E10;
+  --sky: #7DB3EE; --sky-top: #102438; --sky-low: #1B2C39; --fog: #7E756B; --fogline: #564D43; --fogline2: #352E27; --fogsea: #514940;
+  --shade: #9A93B8; --night: #0F0C0A; --warn: #FF9A62; --warn-bg: #3A2416; --good: #5CC98E;
   --shadow: 0 8px 28px rgba(0, 0, 0, .45); color-scheme: dark;
 }
 
@@ -457,9 +457,9 @@ body { font-size: 15px; letter-spacing: 0; }
 
 /* ===== place hero: tinted with the sky of the chosen hour ===== */
 .hero2 { --tint: var(--surface-2); background: linear-gradient(172deg, var(--tint) 0%, var(--surface) 62%); padding: 16px 16px 14px; overflow: hidden; position: relative; }
-.hero2.sky-sun { --tint: #FFE3A0; } .hero2.sky-cloud { --tint: #DCE4EA; } .hero2.sky-fog { --tint: #E9EDF1; } .hero2.sky-shade { --tint: #DEDAEC; } .hero2.sky-night { --tint: #C9D3DE; }
-[data-theme="dark"] .hero2.sky-sun { --tint: #4A3A12; } [data-theme="dark"] .hero2.sky-cloud, [data-theme="dark"] .hero2.sky-fog { --tint: #2A3640; } [data-theme="dark"] .hero2.sky-shade { --tint: #2E2A44; } [data-theme="dark"] .hero2.sky-night { --tint: #0B131A; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hero2.sky-sun { --tint: #4A3A12; } :root:not([data-theme="light"]) .hero2.sky-cloud, :root:not([data-theme="light"]) .hero2.sky-fog { --tint: #2A3640; } :root:not([data-theme="light"]) .hero2.sky-shade { --tint: #2E2A44; } :root:not([data-theme="light"]) .hero2.sky-night { --tint: #0B131A; } }
+.hero2.sky-sun { --tint: #FFE3A0; } .hero2.sky-cloud { --tint: #E6DED2; } .hero2.sky-fog { --tint: #EFE9DF; } .hero2.sky-shade { --tint: #DEDAEC; } .hero2.sky-night { --tint: #D8D1C9; }
+[data-theme="dark"] .hero2.sky-sun { --tint: #4A3A12; } [data-theme="dark"] .hero2.sky-cloud, [data-theme="dark"] .hero2.sky-fog { --tint: #3A332B; } [data-theme="dark"] .hero2.sky-shade { --tint: #2E2A44; } [data-theme="dark"] .hero2.sky-night { --tint: #15110D; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hero2.sky-sun { --tint: #4A3A12; } :root:not([data-theme="light"]) .hero2.sky-cloud, :root:not([data-theme="light"]) .hero2.sky-fog { --tint: #3A332B; } :root:not([data-theme="light"]) .hero2.sky-shade { --tint: #2E2A44; } :root:not([data-theme="light"]) .hero2.sky-night { --tint: #15110D; } }
 .hero2.sky-fog::after { content: ""; position: absolute; left: -10%; right: -10%; top: 54px; height: 26px; background: radial-gradient(60% 100% at 30% 100%, rgba(255,255,255,.55), transparent 70%), radial-gradient(50% 100% at 75% 100%, rgba(255,255,255,.45), transparent 70%); pointer-events: none; }
 .hero2-top { display: flex; align-items: flex-start; gap: 12px; }
 .hero2-id { flex: 1; min-width: 0; }
@@ -489,14 +489,15 @@ body { font-size: 15px; letter-spacing: 0; }
 .chip-c.c-unlikely { background: var(--surface-2); color: var(--muted); }
 .chip-c.c-go { background: var(--sky); border-color: var(--sky); color: #fff; }
 .chip-c.c-eve { background: #FDEBD8; border-color: #F6D3AE; color: #9A4A00; }
-[data-theme="dark"] .chip-c.c-likely { background: #173426; border-color: #24513A; color: #8FE0B2; } [data-theme="dark"] .chip-c.c-eve { background: #4A2E14; border-color: #5c3a1a; color: #FFCF9E; } [data-theme="dark"] .chip-c.c-go { color: #0E161B; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip-c.c-likely { background: #173426; border-color: #24513A; color: #8FE0B2; } :root:not([data-theme="light"]) .chip-c.c-eve { background: #4A2E14; border-color: #5c3a1a; color: #FFCF9E; } :root:not([data-theme="light"]) .chip-c.c-go { color: #0E161B; } }
+[data-theme="dark"] .chip-c.c-likely { background: #173426; border-color: #24513A; color: #8FE0B2; } [data-theme="dark"] .chip-c.c-eve { background: #4A2E14; border-color: #5c3a1a; color: #FFCF9E; } [data-theme="dark"] .chip-c.c-go { color: #1A1612; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip-c.c-likely { background: #173426; border-color: #24513A; color: #8FE0B2; } :root:not([data-theme="light"]) .chip-c.c-eve { background: #4A2E14; border-color: #5c3a1a; color: #FFCF9E; } :root:not([data-theme="light"]) .chip-c.c-go { color: #1A1612; } }
 .hint { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 .hint .ic { width: 15px; height: 15px; }
 /* getting there */
 .trip { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 0 12px; }
 .trip b { font: 800 26px var(--f-display); letter-spacing: -.02em; }
-.trip span { color: var(--muted); font-size: 13.5px; }
+.trip span { color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; gap: 4px; }
+.trip span .ic { width: 16px; height: 16px; }
 details.more { margin-top: 10px; }
 details.more summary { cursor: pointer; color: var(--sky); font-weight: 600; font-size: 13.5px; list-style: none; display: inline-flex; align-items: center; gap: 4px; padding: 6px 0; }
 details.more summary::-webkit-details-marker { display: none; }
@@ -517,4 +518,4 @@ details.more .btns { margin-top: 6px; }
 
 .playbtn { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--ink); color: var(--surface); display: grid; place-items: center; cursor: pointer; }
 .playbtn .ic { width: 16px; height: 16px; }
-.playbtn[aria-pressed="true"] { background: var(--sun); color: #17242D; box-shadow: 0 0 0 4px var(--sun-soft); }
+.playbtn[aria-pressed="true"] { background: var(--sun); color: #2B231B; box-shadow: 0 0 0 4px var(--sun-soft); }

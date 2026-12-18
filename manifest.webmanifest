@@ -6,7 +6,7 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#EEF2F5",
+  "background_color": "#F2EBE0",
   "theme_color": "#F4A300",
   "lang": "en",
   "categories": ["weather", "travel", "navigation"],
